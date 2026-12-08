@@ -140,6 +140,46 @@
     .decisions li + li { margin-top: 8px; }
     .decisions .owner { display: block; margin-top: 2px; color: var(--muted); font-size: 12.5px; }
 
+    /* Khối bổ sung (markup trong references/blocks.md) */
+    /* Diễn biến: mỗi li một mốc, thời điểm trong <time>. */
+    .timeline { list-style: none; margin: 0 0 0 7px; padding: 0 0 0 16px; border-left: 2px solid var(--line-strong); font-size: 14px; line-height: 1.55; }
+    .timeline li { position: relative; padding-left: 4px; }
+    .timeline li::before { content: ""; position: absolute; left: -24px; top: 3px; width: 10px; height: 10px; border-radius: 50%; background: var(--paper); border: 2px solid var(--brand); }
+    .timeline time { display: block; color: var(--muted); font: 600 12.5px/1.5 var(--font-mono); }
+    /* Số liệu: 2–4 chỉ số chính; .value là số, .label là tên chỉ số, .delta là thay đổi/điều kiện đo. */
+    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+    .metrics li { margin: 0; padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: var(--radius); }
+    .metrics .value { display: block; font-size: 22px; font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; }
+    .metrics .label { display: block; color: var(--muted); font-size: 13px; }
+    .metrics .delta { display: block; margin-top: 4px; font-size: 12.5px; }
+    /* Luồng xử lý: 3–5 bước tuyến tính, mũi tên tự sinh giữa các bước; trên mobile xếp dọc. Bước có vấn đề: thêm .warn / .no vào .node và kèm tag chữ. */
+    .flow { display: flex; margin: 0; padding: 0; list-style: none; font-size: 13.5px; line-height: 1.45; }
+    .flow li { flex: 1 1 0; min-width: 0; display: flex; align-items: stretch; margin: 0; }
+    .flow li + li { margin-top: 0; }
+    .flow li + li::before { content: "→"; content: "→" / ""; flex: none; align-self: center; padding: 0 6px; color: var(--muted); font-size: 16px; }
+    .flow .node { flex: 1; min-width: 0; padding: 10px 12px; background: var(--paper); border: 1px solid var(--line-strong); border-radius: var(--radius); }
+    .flow .node strong { display: block; }
+    .flow .node .note { display: block; margin-top: 2px; color: var(--muted); font-size: 12.5px; }
+    .flow .node .tag { display: block; width: fit-content; margin-top: 6px; }
+    .flow .node.warn { color: inherit; background: var(--warn-bg); border-color: var(--warn); }
+    .flow .node.no { color: inherit; background: var(--no-bg); border-color: var(--no); }
+    /* Callout rủi ro / lưu ý: mặc định trung tính; thêm .warn hoặc .no theo mức độ. */
+    .callout { margin: 14px 0 0; padding: 12px 16px; font-size: 14px; line-height: 1.55; background: var(--paper); border: 1px solid var(--line-strong); border-left: 3px solid var(--unk); border-radius: 0 var(--radius) var(--radius) 0; }
+    .callout.warn, .callout.no { color: inherit; background: var(--paper); }
+    .callout.warn { border-left-color: var(--warn); }
+    .callout.no { border-left-color: var(--no); }
+    .callout.warn > strong:first-child { color: var(--warn); }
+    .callout.no > strong:first-child { color: var(--no); }
+    /* Log / stack trace ngắn: xuống dòng thay vì cuộn ngang để in không mất chữ. */
+    pre { margin: 0 0 10px; padding: 10px 12px; background: var(--head-bg); border: 1px solid var(--line); border-radius: var(--radius); font: 12.5px/1.5 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+    pre code { padding: 0; border: 0; background: none; font-size: inherit; }
+    /* Ảnh chụp màn hình / biểu đồ do người dùng cung cấp, nhúng data URI. */
+    figure { margin: 0 0 10px; }
+    figure img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--radius); }
+    figcaption { margin-top: 6px; color: var(--muted); font-size: 13px; }
+    .section-body > * + .table-wrap, .section-body > * + .metrics, .section-body > * + .timeline, .section-body > * + .flow, .section-body > * + pre, .section-body > * + figure, .section-body > .flow + * { margin-top: 12px; }
+    .section-body > ul + p, .section-body > ol + p { margin-top: 12px; }
+
     /* Footer & nguồn */
     .report-footer { margin-top: var(--section-gap); padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; line-height: 1.55; }
     .report-footer p { margin: 0; }
@@ -157,6 +197,10 @@
       table { min-width: 560px; font-size: 13.5px; }
       th, td { padding: 8px 10px; }
       tbody th { position: sticky; left: 0; z-index: 1; width: 128px; min-width: 128px; box-shadow: 1px 0 0 var(--line-strong); }
+      .flow { flex-direction: column; }
+      .flow li { flex-direction: column; }
+      .flow li + li::before { content: "↓"; content: "↓" / ""; padding: 2px 0; text-align: center; }
+      caption { position: sticky; left: 0; max-width: calc(100vw - 34px); } /* bảng cuộn ngang nhưng caption giữ trong khung nhìn */
     }
 
     @page { size: A4; margin: 15mm 16mm; }
@@ -177,7 +221,14 @@
       .section-number { font-size: 9pt; }
       .sub-heading { font-size: 11pt; margin-bottom: 8px; break-after: avoid; }
       .subsection + .subsection { margin-top: 14px; }
-      .section-body li, .recommendation, .decisions li, tr { break-inside: avoid; }
+      .section-body li, .recommendation, .decisions li, tr, .callout, figure, .metrics, .flow, .timeline li { break-inside: avoid; }
+      .metrics .value { font-size: 15pt; }
+      .timeline, .callout { font-size: 10pt; }
+      .flow { font-size: 9.5pt; }
+      .flow .node .note { font-size: 9pt; }
+      .timeline time, .metrics .label, .metrics .delta, figcaption { font-size: 9pt; }
+      pre { font-size: 9pt; }
+      figure img { max-height: 120mm; width: auto; }
       p, li { orphans: 3; widows: 3; }
       .table-wrap { overflow: visible; }
       table { min-width: 0; font-size: 10pt; }
@@ -186,13 +237,14 @@
       th, td { padding: 6px 9px; }
       .report-footer { font-size: 9pt; }
       a { color: inherit; text-decoration: none; }
+      .sources a[href^="http"]::after { content: " (" attr(href) ")"; overflow-wrap: anywhere; } /* bản in không bấm được link */
     }
   </style>
 </head>
 <body>
-  <!-- Khung dưới đây dành cho sự cố / tích hợp SDK/API / chọn giải pháp. Khảo sát, tiến độ, tổng quan tính năng: đổi mục 02 và cột theo SKILL.md.
+  <!-- Khung mặc định cho bug / tích hợp SDK/API / chọn giải pháp. Loại khác: thay, thêm hoặc bỏ mục theo bảng khối trong SKILL.md; markup khối luồng xử lý, diễn biến, số liệu, callout, log, ảnh nằm trong references/blocks.md.
        Khi xuất: xóa mọi comment trong <body>; giữ comment trong <style>.
-       Xem assets/example-report.html để biết mức độ dài và giọng văn; không chép nội dung ví dụ. -->
+       Xem assets/example-report.html (chọn giải pháp) và assets/example-postmortem.html (postmortem) để biết độ dài và giọng văn; không chép nội dung ví dụ. -->
   <main>
     <article class="report-page" aria-labelledby="report-title">
       <header class="report-header">
@@ -213,10 +265,10 @@
           <!-- Mức kiểm chứng: mặc định = đã đọc code/tài liệu; class "ok" = đã chạy thử/đo; class "warn" = phần quan trọng chưa xác minh. -->
           <span class="badge">[Đã đọc code / đã chạy thử / chưa đo]</span>
         </div>
-        <!-- 1–3 ý ngắn; không thêm ý cho đủ số. -->
+        <!-- 2 ý, tối đa 3; mỗi ý một câu. -->
         <ul>
-          <li>[Chức năng/luồng, nền tảng/build bị ảnh hưởng; vấn đề và tác động tới người dùng.]</li>
-          <li>[Hướng xử lý đề xuất; mức kiểm chứng hoặc việc cần chốt nếu có.]</li>
+          <li>[Vấn đề và ảnh hưởng, một câu.]</li>
+          <li>[Hướng xử lý hoặc việc cần chốt, một câu.]</li>
         </ul>
       </section>
 
@@ -228,8 +280,8 @@
               <thead><tr><th scope="col">Chức năng / luồng</th><th scope="col">Hiện trạng</th><th scope="col">Ảnh hưởng</th></tr></thead>
               <tbody>
                 <!-- Mobile: màn hình, lifecycle/background, permission, local storage, SDK. Server: endpoint, auth, schema/migration, queue/job, cache. -->
-                <tr><th scope="row">[Màn hình / luồng / endpoint]</th><td>[Hành vi hiện tại hoặc lỗi; nền tảng, OS/app version hoặc môi trường gặp phải; căn cứ: crash log, log server, test, số đo]</td><td>[Tác động tới người dùng, dữ liệu hoặc tính năng; mức độ/số lượng nếu có căn cứ]</td></tr>
-                <tr><th scope="row">[Luồng / module / service liên quan]</th><td>[Giới hạn hiện tại: cache, retry, timeout, migration, tích hợp SDK/API; ghi rõ đã xác nhận hay giả thuyết]</td><td>[Tác động tới tính năng hoặc dữ liệu; “chưa đo” nếu chưa có số]</td></tr>
+                <tr><th scope="row">[Màn hình / luồng / endpoint]</th><td>[Hành vi/lỗi + căn cứ, dạng cụm từ]</td><td>[Tác động, kèm số nếu có]</td></tr>
+                <tr><th scope="row">[Luồng / module / service liên quan]</th><td>[Giới hạn hiện tại; đã xác nhận hay giả thuyết]</td><td>[Tác động; “chưa đo” nếu chưa có số]</td></tr>
               </tbody>
             </table>
           </div>
@@ -238,39 +290,39 @@
 
       <!-- Mục 02: 2.1 chỉ giữ khi có ≥ 2 hướng thật sự cần cân nhắc; bỏ 2.1 thì bỏ số phụ 2.2. -->
       <section class="report-section" aria-labelledby="solution-title">
-        <h2 class="section-heading" id="solution-title"><span class="section-number" aria-hidden="true">02</span>Phương án &amp; kế hoạch triển khai</h2>
+        <h2 class="section-heading" id="solution-title"><span class="section-number" aria-hidden="true">02</span>Phương án &amp; kế hoạch</h2>
         <div class="section-body">
           <section class="subsection" aria-labelledby="compare-title">
             <h3 class="sub-heading" id="compare-title"><span class="section-number" aria-hidden="true">2.1</span>So sánh hướng xử lý</h3>
             <div class="table-wrap">
               <table>
-                <caption>[Đối chiếu trên cùng điều kiện: nền tảng, thiết bị/môi trường test, dữ liệu.]</caption>
+                <caption>[Điều kiện đối chiếu, một dòng.]</caption>
                 <thead><tr><th scope="col">Tiêu chí</th><th scope="col">[Hiện tại / giải pháp A]</th><th scope="col" class="pick">[Đề xuất / giải pháp B]</th></tr></thead>
                 <tbody>
-                  <tr><th scope="row">Đáp ứng tính năng</th><td><span class="tag unk">Chưa xác minh</span>[Phạm vi; mỗi nền tảng đánh giá riêng]</td><td class="pick"><span class="tag ok">Đáp ứng</span>[Phạm vi và khoảng thiếu]</td></tr>
-                  <tr><th scope="row">Hiệu năng / tài nguyên</th><td>[Mobile: startup, RAM, pin, kích thước app. Server: latency, error rate, tải DB. Chỉ ghi khi có căn cứ]</td><td class="pick">[Số đo cần lấy và ở đâu]</td></tr>
-                  <tr><th scope="row">Phạm vi thay đổi</th><td>[Module app/service, SDK, API contract, schema cần sửa]</td><td class="pick">[Module app/service, SDK, API contract, schema cần sửa]</td></tr>
-                  <tr><th scope="row">Tương thích</th><td>[Min OS, app version cũ, client cũ gọi API, dữ liệu và migration]</td><td class="pick">[Min OS, app version cũ, client cũ gọi API, dữ liệu và migration]</td></tr>
-                  <tr><th scope="row">Release &amp; rollback</th><td>[Mobile: review store, quyền/khai báo mới. Server: thứ tự deploy, migration]</td><td class="pick">[Staged rollout, feature flag, cách rollback]</td></tr>
+                  <tr><th scope="row">Đáp ứng tính năng</th><td><span class="tag unk">Chưa xác minh</span>[Cụm từ ngắn]</td><td class="pick"><span class="tag ok">Đáp ứng</span>[Cụm từ ngắn]</td></tr>
+                  <tr><th scope="row">Hiệu năng / tài nguyên</th><td>[Số đo, ví dụ p95 180 ms]</td><td class="pick">[Số đo]</td></tr>
+                  <tr><th scope="row">Phạm vi thay đổi</th><td>[Module/service cần sửa]</td><td class="pick">[Module/service cần sửa]</td></tr>
+                  <tr><th scope="row">Tương thích</th><td>[Min OS, app/client cũ, migration]</td><td class="pick">[Min OS, app/client cũ, migration]</td></tr>
+                  <tr><th scope="row">Release &amp; rollback</th><td>[Review store / thứ tự deploy]</td><td class="pick">[Flag, rollout, rollback]</td></tr>
                 </tbody>
               </table>
             </div>
-            <p class="recommendation"><strong>Hướng đề xuất:</strong> [Chọn hướng nào, lý do; việc chạy thử hoặc đo cần làm trước khi implement và release.]</p>
+            <p class="recommendation"><strong>Đề xuất:</strong> [Chọn hướng nào và vì sao, tối đa 2 câu.]</p>
           </section>
 
           <section class="subsection" aria-labelledby="next-title">
-            <h3 class="sub-heading" id="next-title"><span class="section-number" aria-hidden="true">2.2</span>Implement, test &amp; release</h3>
+            <h3 class="sub-heading" id="next-title"><span class="section-number" aria-hidden="true">2.2</span>Triển khai</h3>
             <div class="table-wrap">
               <table>
-                <thead><tr><th scope="col">Bước / module</th><th scope="col">Thay đổi &amp; dependency</th><th scope="col">Test / tiêu chí nghiệm thu</th></tr></thead>
+                <thead><tr><th scope="col">Bước</th><th scope="col">Thay đổi</th><th scope="col">Nghiệm thu</th></tr></thead>
                 <tbody>
-                  <tr><th scope="row">1. [Chạy thử &amp; đo]</th><td>[Giả thuyết cần test; module, SDK, service liên quan]</td><td>[Số đo trên thiết bị thật hoặc staging; phạm vi OS/môi trường cần phủ]</td></tr>
-                  <tr><th scope="row">2. [Implement]</th><td>[Phạm vi sửa: app, shared module, API, schema; feature flag nếu có]</td><td>[Unit/UI/integration test, regression, migration dữ liệu, tương thích version cũ]</td></tr>
-                  <tr><th scope="row">3. [Release]</th><td>[Build/review store hoặc deploy; thứ tự release app–server nếu có]</td><td>[Chỉ số cần theo dõi (crash-free, ANR, error rate, latency); điều kiện rollback]</td></tr>
+                  <tr><th scope="row">1. [Chạy thử &amp; đo]</th><td>[Giả thuyết cần test]</td><td>[Số đo cần đạt]</td></tr>
+                  <tr><th scope="row">2. [Implement]</th><td>[Phạm vi sửa; feature flag]</td><td>[Test, regression]</td></tr>
+                  <tr><th scope="row">3. [Release]</th><td>[Rollout / deploy]</td><td>[Chỉ số theo dõi; điều kiện rollback]</td></tr>
                 </tbody>
               </table>
             </div>
-            <p class="table-note">[Owner, estimate và deadline nếu đã xác định. Bỏ bước không thuộc phạm vi; không coi đề xuất là task đã giao.]</p>
+            <p class="table-note">[Owner, estimate, deadline nếu đã biết; bỏ dòng này nếu chưa có.]</p>
           </section>
         </div>
       </section>
@@ -280,7 +332,7 @@
         <div class="section-body">
           <!-- 1–2 việc; .owner chỉ ghi khi đã biết người phản hồi / hạn. -->
           <ul class="decisions">
-            <li>[Việc cần chốt: phương án, scope hoặc lịch release.]<span class="owner">[Người phản hồi · hạn]</span></li>
+            <li>[Việc cần chốt, một câu.]<span class="owner">[Người phản hồi · hạn]</span></li>
           </ul>
         </div>
       </section>
@@ -289,8 +341,8 @@
         <p><strong>Nguồn và phạm vi kiểm chứng</strong></p>
         <ul class="sources">
           <!-- Chỉ dùng link công khai thật; không ghi file/đường dẫn local. Không có link thì ghi tên tài liệu và mốc. -->
-          <li><a href="https://example.com/">[Tên tài liệu / trang chính thức]</a>: [điều dùng làm căn cứ; mốc tra cứu nếu có].</li>
-          <li><a href="https://example.com/">[Ticket / PR / store guideline công khai]</a>: [điều dùng làm căn cứ].</li>
+          <li><a href="https://example.com/">[Tên tài liệu]</a>: [căn cứ gì, vài từ].</li>
+          <li><a href="https://example.com/">[Ticket / PR]</a>: [căn cứ gì, vài từ].</li>
         </ul>
       </footer>
     </article>

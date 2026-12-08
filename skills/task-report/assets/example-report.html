@@ -140,6 +140,46 @@
     .decisions li + li { margin-top: 8px; }
     .decisions .owner { display: block; margin-top: 2px; color: var(--muted); font-size: 12.5px; }
 
+    /* Khối bổ sung (markup trong references/blocks.md) */
+    /* Diễn biến: mỗi li một mốc, thời điểm trong <time>. */
+    .timeline { list-style: none; margin: 0 0 0 7px; padding: 0 0 0 16px; border-left: 2px solid var(--line-strong); font-size: 14px; line-height: 1.55; }
+    .timeline li { position: relative; padding-left: 4px; }
+    .timeline li::before { content: ""; position: absolute; left: -24px; top: 3px; width: 10px; height: 10px; border-radius: 50%; background: var(--paper); border: 2px solid var(--brand); }
+    .timeline time { display: block; color: var(--muted); font: 600 12.5px/1.5 var(--font-mono); }
+    /* Số liệu: 2–4 chỉ số chính; .value là số, .label là tên chỉ số, .delta là thay đổi/điều kiện đo. */
+    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+    .metrics li { margin: 0; padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: var(--radius); }
+    .metrics .value { display: block; font-size: 22px; font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; }
+    .metrics .label { display: block; color: var(--muted); font-size: 13px; }
+    .metrics .delta { display: block; margin-top: 4px; font-size: 12.5px; }
+    /* Luồng xử lý: 3–5 bước tuyến tính, mũi tên tự sinh giữa các bước; trên mobile xếp dọc. Bước có vấn đề: thêm .warn / .no vào .node và kèm tag chữ. */
+    .flow { display: flex; margin: 0; padding: 0; list-style: none; font-size: 13.5px; line-height: 1.45; }
+    .flow li { flex: 1 1 0; min-width: 0; display: flex; align-items: stretch; margin: 0; }
+    .flow li + li { margin-top: 0; }
+    .flow li + li::before { content: "→"; content: "→" / ""; flex: none; align-self: center; padding: 0 6px; color: var(--muted); font-size: 16px; }
+    .flow .node { flex: 1; min-width: 0; padding: 10px 12px; background: var(--paper); border: 1px solid var(--line-strong); border-radius: var(--radius); }
+    .flow .node strong { display: block; }
+    .flow .node .note { display: block; margin-top: 2px; color: var(--muted); font-size: 12.5px; }
+    .flow .node .tag { display: block; width: fit-content; margin-top: 6px; }
+    .flow .node.warn { color: inherit; background: var(--warn-bg); border-color: var(--warn); }
+    .flow .node.no { color: inherit; background: var(--no-bg); border-color: var(--no); }
+    /* Callout rủi ro / lưu ý: mặc định trung tính; thêm .warn hoặc .no theo mức độ. */
+    .callout { margin: 14px 0 0; padding: 12px 16px; font-size: 14px; line-height: 1.55; background: var(--paper); border: 1px solid var(--line-strong); border-left: 3px solid var(--unk); border-radius: 0 var(--radius) var(--radius) 0; }
+    .callout.warn, .callout.no { color: inherit; background: var(--paper); }
+    .callout.warn { border-left-color: var(--warn); }
+    .callout.no { border-left-color: var(--no); }
+    .callout.warn > strong:first-child { color: var(--warn); }
+    .callout.no > strong:first-child { color: var(--no); }
+    /* Log / stack trace ngắn: xuống dòng thay vì cuộn ngang để in không mất chữ. */
+    pre { margin: 0 0 10px; padding: 10px 12px; background: var(--head-bg); border: 1px solid var(--line); border-radius: var(--radius); font: 12.5px/1.5 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+    pre code { padding: 0; border: 0; background: none; font-size: inherit; }
+    /* Ảnh chụp màn hình / biểu đồ do người dùng cung cấp, nhúng data URI. */
+    figure { margin: 0 0 10px; }
+    figure img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--radius); }
+    figcaption { margin-top: 6px; color: var(--muted); font-size: 13px; }
+    .section-body > * + .table-wrap, .section-body > * + .metrics, .section-body > * + .timeline, .section-body > * + .flow, .section-body > * + pre, .section-body > * + figure, .section-body > .flow + * { margin-top: 12px; }
+    .section-body > ul + p, .section-body > ol + p { margin-top: 12px; }
+
     /* Footer & nguồn */
     .report-footer { margin-top: var(--section-gap); padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; line-height: 1.55; }
     .report-footer p { margin: 0; }
@@ -157,6 +197,10 @@
       table { min-width: 560px; font-size: 13.5px; }
       th, td { padding: 8px 10px; }
       tbody th { position: sticky; left: 0; z-index: 1; width: 128px; min-width: 128px; box-shadow: 1px 0 0 var(--line-strong); }
+      .flow { flex-direction: column; }
+      .flow li { flex-direction: column; }
+      .flow li + li::before { content: "↓"; content: "↓" / ""; padding: 2px 0; text-align: center; }
+      caption { position: sticky; left: 0; max-width: calc(100vw - 34px); } /* bảng cuộn ngang nhưng caption giữ trong khung nhìn */
     }
 
     @page { size: A4; margin: 15mm 16mm; }
@@ -177,7 +221,14 @@
       .section-number { font-size: 9pt; }
       .sub-heading { font-size: 11pt; margin-bottom: 8px; break-after: avoid; }
       .subsection + .subsection { margin-top: 14px; }
-      .section-body li, .recommendation, .decisions li, tr { break-inside: avoid; }
+      .section-body li, .recommendation, .decisions li, tr, .callout, figure, .metrics, .flow, .timeline li { break-inside: avoid; }
+      .metrics .value { font-size: 15pt; }
+      .timeline, .callout { font-size: 10pt; }
+      .flow { font-size: 9.5pt; }
+      .flow .node .note { font-size: 9pt; }
+      .timeline time, .metrics .label, .metrics .delta, figcaption { font-size: 9pt; }
+      pre { font-size: 9pt; }
+      figure img { max-height: 120mm; width: auto; }
       p, li { orphans: 3; widows: 3; }
       .table-wrap { overflow: visible; }
       table { min-width: 0; font-size: 10pt; }
@@ -186,6 +237,7 @@
       th, td { padding: 6px 9px; }
       .report-footer { font-size: 9pt; }
       a { color: inherit; text-decoration: none; }
+      .sources a[href^="http"]::after { content: " (" attr(href) ")"; overflow-wrap: anywhere; } /* bản in không bấm được link */
     }
   </style>
 </head>
@@ -196,8 +248,8 @@
     <article class="report-page" aria-labelledby="report-title">
       <header class="report-header">
         <p class="eyebrow">Tìm địa chỉ giao hàng</p>
-        <h1 id="report-title">Chọn API địa chỉ thay thế trước khi gói miễn phí hiện tại ngừng 31/12/2026</h1>
-        <p class="subtitle">iOS/Android 5.3 · <code>address-api</code> · staging</p>
+        <h1 id="report-title">Chọn API địa chỉ thay thế trước khi gói miễn phí ngừng 31/12/2026</h1>
+        <p class="subtitle">iOS/Android 5.3 · staging</p>
         <dl class="meta">
           <div><dt>Ngày</dt><dd>12/11/2026</dd></div>
           <div><dt>Báo cáo bởi</dt><dd>Trần Thị B</dd></div>
@@ -210,69 +262,54 @@
           <span class="badge ok">Đã chạy thử 500 địa chỉ</span>
         </div>
         <ul>
-          <li>Ô tìm địa chỉ khi tạo đơn đang dùng gói miễn phí sẽ ngừng 31/12/2026; tháng 10 có 12% đơn tài xế phải gọi khách xác nhận lại địa chỉ.</li>
-          <li>Đề xuất dùng API A: tìm đúng 94% địa chỉ so với 88% của API B, có SDK cho cả iOS và Android; chi phí dự kiến cao hơn khoảng 410 USD/tháng, cần PO chốt.</li>
+          <li>Gói API địa chỉ miễn phí ngừng 31/12; sau mốc này ô tìm địa chỉ khi tạo đơn sẽ lỗi.</li>
+          <li>Đề xuất API A: đúng 94% (API B 88%), có SDK mobile; đắt hơn khoảng 410 USD/tháng, cần PO chốt.</li>
         </ul>
       </section>
 
       <section class="report-section" aria-labelledby="findings-title">
-        <h2 class="section-heading" id="findings-title"><span class="section-number" aria-hidden="true">01</span>Hiện trạng &amp; vấn đề</h2>
+        <h2 class="section-heading" id="findings-title"><span class="section-number" aria-hidden="true">01</span>Hiện trạng</h2>
         <div class="section-body">
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th scope="col">Chức năng / luồng</th><th scope="col">Hiện trạng</th><th scope="col">Ảnh hưởng</th></tr></thead>
-              <tbody>
-                <tr><th scope="row">Gợi ý địa chỉ khi tạo đơn</th><td>App gọi <code>address-api</code>, service này gọi gói miễn phí của nhà cung cấp hiện tại; nhà cung cấp đã thông báo ngừng gói từ 31/12/2026.</td><td>Sau mốc này ô tìm địa chỉ trả lỗi; khách phải tự gõ toàn bộ địa chỉ.</td></tr>
-                <tr><th scope="row">Độ chính xác địa chỉ</th><td>Kết quả thiếu số nhà ở nhiều hẻm/ngõ; log tháng 10 có 12% đơn tài xế bấm “Gọi xác nhận địa chỉ”.</td><td>Giao chậm và tăng cuộc gọi; chưa ước tính chi phí giao lại.</td></tr>
-              </tbody>
-            </table>
-          </div>
+          <ul>
+            <li><strong>Gợi ý địa chỉ:</strong> app gọi <code>address-api</code>, service này dùng gói miễn phí sẽ ngừng 31/12/2026.</li>
+            <li><strong>Độ chính xác:</strong> thiếu số nhà ở hẻm/ngõ; tháng 10 có 12% đơn tài xế phải gọi khách xác nhận.</li>
+          </ul>
         </div>
       </section>
 
       <section class="report-section" aria-labelledby="solution-title">
-        <h2 class="section-heading" id="solution-title"><span class="section-number" aria-hidden="true">02</span>Phương án &amp; kế hoạch triển khai</h2>
+        <h2 class="section-heading" id="solution-title"><span class="section-number" aria-hidden="true">02</span>Phương án &amp; kế hoạch</h2>
         <div class="section-body">
           <section class="subsection" aria-labelledby="compare-title">
             <h3 class="sub-heading" id="compare-title"><span class="section-number" aria-hidden="true">2.1</span>So sánh API A và API B</h3>
             <div class="table-wrap">
               <table>
-                <caption>Tính năng và chất lượng. Độ chính xác đo trên cùng 500 địa chỉ đơn hàng tháng 10, gọi từ staging.</caption>
+                <caption>Đo trên cùng 500 địa chỉ đơn hàng tháng 10, gọi từ staging.</caption>
                 <thead><tr><th scope="col">Tiêu chí</th><th scope="col" class="pick">API A</th><th scope="col">API B</th></tr></thead>
                 <tbody>
-                  <tr><th scope="row">Gợi ý khi gõ (autocomplete)</th><td class="pick"><span class="tag ok">Đáp ứng</span>Có số nhà, hẻm/ngõ.</td><td><span class="tag warn">Một phần</span>Chỉ đến tên đường; số nhà phải gõ tay.</td></tr>
-                  <tr><th scope="row">Địa chỉ → tọa độ</th><td class="pick"><span class="tag ok">Đáp ứng</span>Tìm đúng 470/500 (94%).</td><td><span class="tag ok">Đáp ứng</span>Tìm đúng 440/500 (88%).</td></tr>
-                  <tr><th scope="row">Thời gian phản hồi</th><td class="pick">p95 khoảng 180 ms.</td><td>p95 khoảng 140 ms.</td></tr>
-                  <tr><th scope="row">SDK mobile</th><td class="pick"><span class="tag ok">Đáp ứng</span>SDK iOS và Android; có thể gọi thẳng từ app.</td><td><span class="tag no">Không đáp ứng</span>Chỉ REST; giữ nguyên luồng qua <code>address-api</code>.</td></tr>
-                  <tr><th scope="row">Lưu kết quả vào cache</th><td class="pick"><span class="tag unk">Chưa xác minh</span>Điều khoản chưa nói rõ thời hạn lưu; đã hỏi sales.</td><td><span class="tag ok">Đáp ứng</span>Cho lưu 30 ngày.</td></tr>
+                  <tr><th scope="row">Gợi ý khi gõ</th><td class="pick"><span class="tag ok">Đáp ứng</span>Có số nhà, hẻm/ngõ</td><td><span class="tag warn">Một phần</span>Chỉ tới tên đường</td></tr>
+                  <tr><th scope="row">Tìm đúng địa chỉ</th><td class="pick">94% (470/500)</td><td>88% (440/500)</td></tr>
+                  <tr><th scope="row">p95 phản hồi</th><td class="pick">180 ms</td><td>140 ms</td></tr>
+                  <tr><th scope="row">SDK mobile</th><td class="pick"><span class="tag ok">Đáp ứng</span>iOS và Android</td><td><span class="tag no">Không đáp ứng</span>Chỉ REST</td></tr>
+                  <tr><th scope="row">Cho phép cache</th><td class="pick"><span class="tag unk">Chưa xác minh</span>Đã hỏi sales</td><td><span class="tag ok">Đáp ứng</span>30 ngày</td></tr>
+                  <tr><th scope="row">Chi phí / tháng</th><td class="pick"><strong>≈ 1.160 USD</strong>, trả theo tháng</td><td><strong>750 USD</strong>, hợp đồng 12 tháng</td></tr>
+                  <tr><th scope="row">Công chuyển đổi</th><td class="pick">5 ngày (app + <code>address-api</code>)</td><td>2 ngày (<code>address-api</code>)</td></tr>
                 </tbody>
               </table>
             </div>
-
-            <div class="table-wrap">
-              <table>
-                <caption>Chi phí theo bảng giá công khai tra cứu 10/11/2026, giả định 300.000 request/tháng (log tháng 10: 272.000), chưa gồm VAT.</caption>
-                <thead><tr><th scope="col">Khoản</th><th scope="col" class="pick">API A</th><th scope="col">API B</th></tr></thead>
-                <tbody>
-                  <tr><th scope="row">Đơn giá</th><td class="pick">4 USD / 1.000 request; miễn phí 10.000 request đầu mỗi tháng.</td><td>2,5 USD / 1.000 request; cam kết tối thiểu 300 USD/tháng.</td></tr>
-                  <tr><th scope="row">Ước tính / tháng</th><td class="pick">(300.000 − 10.000) × 4 / 1.000 ≈ <strong>1.160 USD</strong></td><td>300.000 × 2,5 / 1.000 = <strong>750 USD</strong></td></tr>
-                  <tr><th scope="row">Chu kỳ &amp; ràng buộc</th><td class="pick">Trả theo tháng, không cam kết.</td><td>Hợp đồng 12 tháng.</td></tr>
-                  <tr><th scope="row">Chi phí chuyển đổi</th><td class="pick">Sửa app (dùng SDK) và <code>address-api</code>; ước tính 5 ngày công.</td><td>Chỉ sửa <code>address-api</code>; ước tính 2 ngày công.</td></tr>
-                </tbody>
-              </table>
-            </div>
-            <p class="recommendation"><strong>Hướng đề xuất:</strong> chọn API A vì độ chính xác cao hơn 6 điểm phần trăm và gợi ý được số nhà, đúng vào nguyên nhân tài xế phải gọi xác nhận. Đổi lại chi phí cao hơn khoảng 410 USD/tháng. Nếu PO ưu tiên chi phí thì chọn API B và chấp nhận khách tự gõ số nhà.</p>
+            <p class="table-note">Chi phí theo bảng giá công khai 10/11/2026, giả định 300.000 request/tháng, chưa gồm VAT.</p>
+            <p class="recommendation"><strong>Đề xuất:</strong> chọn API A vì gợi ý được số nhà, đúng nguyên nhân tài xế phải gọi xác nhận. Nếu ưu tiên chi phí thì chọn API B và chấp nhận khách tự gõ số nhà.</p>
           </section>
 
           <section class="subsection" aria-labelledby="next-title">
-            <h3 class="sub-heading" id="next-title"><span class="section-number" aria-hidden="true">2.2</span>Implement, test &amp; release</h3>
+            <h3 class="sub-heading" id="next-title"><span class="section-number" aria-hidden="true">2.2</span>Triển khai</h3>
             <div class="table-wrap">
               <table>
-                <thead><tr><th scope="col">Bước / module</th><th scope="col">Thay đổi &amp; dependency</th><th scope="col">Test / tiêu chí nghiệm thu</th></tr></thead>
+                <thead><tr><th scope="col">Bước</th><th scope="col">Thay đổi</th><th scope="col">Nghiệm thu</th></tr></thead>
                 <tbody>
-                  <tr><th scope="row">1. Chốt điều khoản</th><td>Sales API A trả lời về thời hạn cache.</td><td>Cho phép cache ≥ 7 ngày; nếu không, tính lại chi phí khi bỏ cache.</td></tr>
-                  <tr><th scope="row">2. Implement</th><td><code>address-api</code> thêm provider mới sau feature flag; app 5.4 tích hợp SDK.</td><td>Contract test cho <code>address-api</code>; regression luồng tạo đơn trên iOS và Android.</td></tr>
-                  <tr><th scope="row">3. Release trước 15/12</th><td>Bật flag 20% người dùng, sau 1 tuần lên 100%; app cũ vẫn đi qua <code>address-api</code>.</td><td>Tỷ lệ đơn phải gọi xác nhận dưới 8%; error rate <code>address-api</code> không tăng; tắt flag để rollback.</td></tr>
+                  <tr><th scope="row">1. Chốt điều khoản</th><td>Sales API A trả lời thời hạn cache</td><td>Cache ≥ 7 ngày, nếu không thì tính lại chi phí</td></tr>
+                  <tr><th scope="row">2. Implement</th><td>Provider mới sau feature flag; SDK trong app 5.4</td><td>Contract test; regression tạo đơn iOS/Android</td></tr>
+                  <tr><th scope="row">3. Release trước 15/12</th><td>Flag 20% → 100% sau 1 tuần</td><td>Đơn phải gọi xác nhận &lt; 8%; tắt flag để rollback</td></tr>
                 </tbody>
               </table>
             </div>
@@ -284,7 +321,7 @@
         <h2 class="section-heading" id="decision-title"><span class="section-number" aria-hidden="true">03</span>Cần xác nhận</h2>
         <div class="section-body">
           <ul class="decisions">
-            <li>Chọn API A và chấp nhận chi phí khoảng 1.160 USD/tháng (cao hơn API B khoảng 410 USD).<span class="owner">PO · trước 20/11 để kịp release 15/12</span></li>
+            <li>Chọn API A, chấp nhận ≈ 1.160 USD/tháng (hơn API B khoảng 410 USD).<span class="owner">PO · trước 20/11 để kịp release 15/12</span></li>
           </ul>
         </div>
       </section>
@@ -292,9 +329,9 @@
       <footer class="report-footer">
         <p><strong>Nguồn và phạm vi kiểm chứng</strong></p>
         <ul class="sources">
-          <li>Bảng giá công khai API A và API B, tra cứu 10/11/2026: đơn giá, gói miễn phí, cam kết tối thiểu.</li>
-          <li>Điều khoản sử dụng API B, mục lưu trữ dữ liệu: thời hạn cache 30 ngày.</li>
-          <li>Chạy thử 500 địa chỉ đơn hàng tháng 10 trên staging, ngày 11/11/2026; log tạo đơn tháng 10 cho sản lượng và tỷ lệ gọi xác nhận.</li>
+          <li>Bảng giá công khai API A, API B, tra cứu 10/11/2026: đơn giá, cam kết.</li>
+          <li>Điều khoản API B, mục lưu trữ dữ liệu: cache 30 ngày.</li>
+          <li>Chạy thử 500 địa chỉ trên staging, 11/11/2026; log tạo đơn tháng 10.</li>
         </ul>
       </footer>
     </article>

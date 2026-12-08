@@ -41,7 +41,7 @@ fi
 tmp_dir="$(mktemp -d)"
 trap 'rm -rf "$tmp_dir"' EXIT
 source_dir="$tmp_dir/source"
-mkdir -p "$source_dir/assets"
+mkdir -p "$source_dir/assets" "$source_dir/references"
 
 # Cache-busting query so raw.githubusercontent.com does not serve stale files right after a push.
 cache_bust="v=$(date +%s)"
@@ -63,11 +63,19 @@ if ! curl -fLsS --retry 2 "$BASE_URL/assets/example-report.html?$cache_bust" -o 
   error "Could not download the example report. Check the URL and network connection."
   exit 1
 fi
+if ! curl -fLsS --retry 2 "$BASE_URL/assets/example-postmortem.html?$cache_bust" -o "$source_dir/assets/example-postmortem.html"; then
+  error "Could not download the postmortem example. Check the URL and network connection."
+  exit 1
+fi
+if ! curl -fLsS --retry 2 "$BASE_URL/references/blocks.md?$cache_bust" -o "$source_dir/references/blocks.md"; then
+  error "Could not download the block reference. Check the URL and network connection."
+  exit 1
+fi
 success "Skill files downloaded."
 
 version="$(tr -d '[:space:]' < "$source_dir/VERSION")"
-if [[ -z "$version" || ! -f "$source_dir/SKILL.md" || ! -f "$source_dir/assets/report-template.html" || ! -f "$source_dir/assets/example-report.html" ]]; then
-  error "The source is incomplete; version, SKILL.md, the report template, or the example report is missing."
+if [[ -z "$version" || ! -f "$source_dir/SKILL.md" || ! -f "$source_dir/assets/report-template.html" || ! -f "$source_dir/assets/example-report.html" || ! -f "$source_dir/assets/example-postmortem.html" || ! -f "$source_dir/references/blocks.md" ]]; then
+  error "The source is incomplete; version, SKILL.md, the report template, an example report, or the block reference is missing."
   exit 1
 fi
 
@@ -79,11 +87,13 @@ install_skill() {
     previous="$(tr -d '[:space:]' < "$target/VERSION")"
   fi
   mkdir -p "$target"
-  rm -rf "$target/assets"
-  mkdir -p "$target/assets"
+  rm -rf "$target/assets" "$target/references"
+  mkdir -p "$target/assets" "$target/references"
   cp "$source_dir/SKILL.md" "$target/SKILL.md"
   cp "$source_dir/assets/report-template.html" "$target/assets/report-template.html"
   cp "$source_dir/assets/example-report.html" "$target/assets/example-report.html"
+  cp "$source_dir/assets/example-postmortem.html" "$target/assets/example-postmortem.html"
+  cp "$source_dir/references/blocks.md" "$target/references/blocks.md"
   cp "$source_dir/VERSION" "$target/VERSION"
   if [[ -n "$previous" && "$previous" != "$version" ]]; then
     success "$product: updated v${previous} → v${version}."
