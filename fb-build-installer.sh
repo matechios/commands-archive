@@ -242,6 +242,8 @@ cat <<'__FB_BUILD_TOOL__'
 #   fb-build [options]          check, build and upload
 #   fb-build init [options]     create .team-tools/fb-build.json for this repo
 #   fb-build xcodes             list the installed Xcode versions
+#   fb-build cleanup [options]  delete past build runs (archive, ipa, logs)
+#   fb-build upgrade [--check]  install the latest published version
 #   fb-build --version          print the tool version
 #
 # Settings live in .team-tools/fb-build.json in the app repo, one per Mac
@@ -257,12 +259,16 @@ cat <<'__FB_BUILD_TOOL__'
 set -euo pipefail
 
 # Bump TOOL_VERSION for every release.
-TOOL_VERSION=1.0.3
+TOOL_VERSION=1.0.4
 CONFIG_NAME=.team-tools/fb-build.json
 OUT_ROOT="${FB_BUILD_HOME:-$HOME/Library/Developer/fb-build}"
 KEEP_RUNS=5
 FIREBASE="${FIREBASE_BIN:-firebase}"
 PLISTBUDDY=/usr/libexec/PlistBuddy
+# Published by the sync workflow. Only `fb-build upgrade` downloads the
+# installer; init and builds read just the version number next to it.
+INSTALLER_URL="${FB_BUILD_INSTALLER_URL:-https://raw.githubusercontent.com/matechios/commands-archive/main/fb-build-installer.sh}"
+LATEST_VERSION_URL="${FB_BUILD_VERSION_URL:-https://raw.githubusercontent.com/matechios/commands-archive/main/fb-build-version.txt}"
 LARK_WEBHOOKS="${FB_BUILD_LARK_WEBHOOKS:-$HOME/.config/fb-build/fb-build-lark-webhooks.json}"
 KNOWN_KEYS="scheme workspace project configuration firebase_plist export_options_plist xcode testers"
 # Xcode 16 keeps provisioning profiles in the first, older Xcodes in the second.
@@ -290,6 +296,8 @@ Build app iOS trong repo hiện tại và upload lên Firebase App Distribution.
   fb-build [tùy chọn]        kiểm tra, build, upload
   fb-build init [tùy chọn]   tạo config cho repo
   fb-build xcodes            liệt kê Xcode đã cài
+  fb-build cleanup           xóa archive, ipa, log đã build của repo
+  fb-build upgrade           cập nhật tool lên bản mới nhất
   fb-build --version         in version của tool
 
 Build:
@@ -302,6 +310,13 @@ Init:
   --scheme X     scheme
   --plist PATH   GoogleService-Info*.plist dùng để upload
   --xcode X      version Xcode (vd 16.4) hoặc đường dẫn .app
+
+Cleanup:
+  --all          xóa của mọi repo, không chỉ repo hiện tại
+  --dry-run      chỉ liệt kê, không xóa
+
+Upgrade:
+  --check        chỉ kiểm tra có bản mới không
 EOF
 }
 
@@ -312,12 +327,15 @@ CMD=run
 case "${1:-}" in
   init) CMD=init; shift ;;
   xcodes) CMD=xcodes; shift ;;
+  cleanup) CMD=cleanup; shift ;;
+  upgrade) CMD=upgrade; shift ;;
   -V | --version | version) echo "fb-build $TOOL_VERSION"; exit 0 ;;
 esac
 
 OPT_MESSAGE= OPT_XCODE= DRY_RUN=false
 OPT_APP_VERSION= OPT_BUILD_NUMBER=
 OPT_SCHEME= OPT_PLIST=
+CLEAN_ALL=false CHECK_ONLY=false
 
 need_arg() { [[ $# -ge 2 ]] || fail "Thiếu giá trị cho $1"; }
 bad_arg() { fail "Tham số không hợp lệ: $1 (xem fb-build --help)"; }
@@ -332,6 +350,9 @@ while (($#)); do
     init:--scheme) need_arg "$@"; OPT_SCHEME="$2"; shift 2 ;;
     init:--plist) need_arg "$@"; OPT_PLIST="$2"; shift 2 ;;
     init:--xcode) need_arg "$@"; OPT_XCODE="$2"; shift 2 ;;
+    cleanup:--all) CLEAN_ALL=true; shift ;;
+    cleanup:--dry-run) DRY_RUN=true; shift ;;
+    upgrade:--check) CHECK_ONLY=true; shift ;;
     *) bad_arg "$1" ;;
   esac
 done
@@ -670,6 +691,9 @@ cmd_init() {
   goto_repo_root
   CFG_WORKSPACE= CFG_PROJECT=
   step "Đang khởi tạo cấu hình build cho $(basename "$TOP")"
+  start_version_check
+  # Also when init stops on an error; reported once.
+  trap warn_if_outdated EXIT
   CFG_XCODE=
   # select_xcode and check_xcode already say what is wrong.
   select_xcode && check_xcode || exit 1
@@ -759,6 +783,7 @@ cmd_init() {
   # Only committed code is built, so an untracked config would block it.
   git check-ignore -q "$CONFIG" \
     || warn "$CONFIG_NAME chưa được gitignore. Thêm .team-tools/ vào .gitignore, hoặc commit file này."
+  warn_if_outdated
 
   step "Khởi tạo cấu hình build thành công"
   next_step "build và upload, vd: ${C_B}fb-build -v 1.2.0 -b 42${C_0}"
@@ -774,6 +799,7 @@ cmd_init() {
 # ---------------------------------------------------------------------------
 preflight() {
   step "Kiểm tra"
+  start_version_check
   ok "Tool version: $TOOL_VERSION"
 
   # Git: only committed code is built, so the build matches HEAD exactly.
@@ -1258,15 +1284,25 @@ cleanup() {
 
 prune_runs() {
   [[ -d "$REPO_OUT" ]] || return 0
-  find "$REPO_OUT" -mindepth 1 -maxdepth 1 -type d -name "20*" | sort -r | tail -n +$((KEEP_RUNS + 1)) \
+  list_runs "$REPO_OUT" | sort -r | tail -n +$((KEEP_RUNS + 1)) \
     | while IFS= read -r d; do rm -rf "$d"; done
 }
+
+# Build run directories (<timestamp>/) of a repo output directory.
+list_runs() { find "$1" -mindepth 1 -maxdepth 1 -type d -name "20*" 2>/dev/null | sort || true; }
+
+# "1.2 GB" from a size in KB.
+human_kb() { awk -v k="$1" 'BEGIN {
+  if (k >= 1048576) printf "%.1f GB", k / 1048576
+  else if (k >= 1024) printf "%.0f MB", k / 1024
+  else printf "%d KB", k }'; }
 
 cmd_run() {
   goto_repo_root
   REPO_KEY="$(repo_key)"
   REPO_OUT="$OUT_ROOT/$REPO_KEY"
   preflight
+  warn_if_outdated
   if (( PROBLEMS > 0 )); then
     echo
     echo "${C_RED}✗ Có $PROBLEMS lỗi cần xử lý trước khi build.${C_0}" >&2
@@ -1311,6 +1347,146 @@ cmd_run() {
   show_release_notes "$NOTES"
 }
 
+# Deletes the build runs (archive, ipa, logs, release notes) of this repo, or
+# of every repo with --all. Keeps src/ and DerivedData so builds stay
+# incremental, and skips a repo that is being built.
+cmd_cleanup() {
+  local repos repo runs d kb total=0 count=0 skipped=0 lock pid
+  if $CLEAN_ALL; then
+    repos="$(find "$OUT_ROOT" -mindepth 2 -maxdepth 2 -type d 2>/dev/null | sort || true)"
+    step "Dọn bản build của mọi repo"
+  else
+    goto_repo_root
+    repos="$OUT_ROOT/$(repo_key)"
+    step "Dọn bản build của $(repo_key)"
+  fi
+  while IFS= read -r repo; do
+    runs="$(list_runs "$repo")"
+    [[ -n "$runs" ]] || continue
+    # Take the build lock so that no build starts while its runs are deleted.
+    lock="$repo/build.lock"
+    if ! $DRY_RUN && ! mkdir "$lock" 2>/dev/null; then
+      pid="$(cat "$lock/pid" 2>/dev/null || true)"
+      if [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null; then
+        warn "${repo#"$OUT_ROOT"/}: đang build (pid $pid), bỏ qua"
+        skipped=$((skipped + 1))
+        continue
+      fi
+      rm -rf "$lock"
+      mkdir "$lock" || fail "Không tạo được $lock"
+    fi
+    $DRY_RUN || echo $$ > "$lock/pid"
+    while IFS= read -r d; do
+      kb="$(du -sk "$d" 2>/dev/null | cut -f1)"
+      kb="${kb:-0}"
+      if $DRY_RUN; then
+        echo "  - ${d#"$OUT_ROOT"/} ${C_DIM}($(human_kb "$kb"))${C_0}"
+      else
+        rm -rf "$d"
+        ok "Đã xóa ${d#"$OUT_ROOT"/} ${C_DIM}($(human_kb "$kb"))${C_0}"
+      fi
+      total=$((total + kb))
+      count=$((count + 1))
+    done <<< "$runs"
+    $DRY_RUN || rm -rf "$lock"
+  done <<< "$repos"
+
+  echo
+  if (( count == 0 && skipped == 0 )); then
+    echo "Không có bản build nào để xóa."
+  elif (( count == 0 )); then
+    :
+  elif $DRY_RUN; then
+    echo "Dry run: sẽ xóa $count bản build, giải phóng $(human_kb "$total")."
+    next_step "chạy lại lệnh này không có --dry-run để xóa"
+  else
+    echo "Đã xóa $count bản build, giải phóng $(human_kb "$total")."
+  fi
+  (( skipped == 0 )) || echo "${C_YEL}Bỏ qua $skipped repo đang build, chạy lại sau khi build xong.${C_0}"
+}
+
+# The tool version in installer file $1, or nothing when it is not a valid
+# fb-build installer.
+installer_version() {
+  local v
+  v="$(sed -n 's/^TOOL_VERSION=//p' "$1" 2>/dev/null | head -1)"
+  [[ "$v" =~ ^[0-9]+(\.[0-9]+)*$ ]] && bash -n "$1" 2>/dev/null && echo "$v"
+  return 0
+}
+
+# Succeeds when version $1 is newer than this tool's.
+newer_than_tool() {
+  [[ "$1" != "$TOOL_VERSION" && "$(printf '%s\n%s\n' "$TOOL_VERSION" "$1" | sort -V | tail -1)" == "$1" ]]
+}
+
+# Fetches the latest version number (not the tool) in the background, so the
+# check adds no wait; warn_if_outdated reports it later. Offline or a slow
+# network only skips the warning.
+start_version_check() {
+  VERSION_FILE="$(mktemp -t fb-build-latest)"
+  curl -fsSL --max-time 3 --max-filesize 1024 "$LATEST_VERSION_URL" -o "$VERSION_FILE" 2>/dev/null &
+  VERSION_PID=$!
+}
+
+warn_if_outdated() {
+  [[ -n "${VERSION_PID:-}" ]] || return 0
+  local latest=
+  ! wait "$VERSION_PID" 2>/dev/null || latest="$(tr -d ' \t\r\n' < "$VERSION_FILE")"
+  rm -f "$VERSION_FILE"
+  VERSION_PID=
+  [[ "$latest" =~ ^[0-9]+(\.[0-9]+)*$ ]] && newer_than_tool "$latest" || return 0
+  warn "Đang dùng fb-build $TOOL_VERSION, đã có bản $latest. Cập nhật: fb-build upgrade"
+}
+
+# Downloads the published installer and, when it carries a newer version, runs
+# it into the directory of this command, which also refreshes the Lark
+# webhooks. The running script is replaced by a rename, so this run and any
+# build in progress keep reading the old file.
+cmd_upgrade() {
+  local self dir tmp latest
+  self="${BASH_SOURCE[0]}"
+  [[ "$self" == */* ]] || self="$(command -v "$self")"
+  # Logical path, so the installer's PATH check matches a symlinked bin dir.
+  dir="$(cd "$(dirname "$self")" && pwd)"
+  step "Kiểm tra bản mới"
+  tmp="$(mktemp -t fb-build-installer)"
+  if ! curl -fsSL --max-time 30 "$INSTALLER_URL" -o "$tmp" 2>/dev/null; then
+    rm -f "$tmp"
+    fail "Không tải được bản mới từ $INSTALLER_URL. Kiểm tra kết nối mạng rồi chạy lại."
+  fi
+  latest="$(installer_version "$tmp")"
+  if [[ -z "$latest" ]]; then
+    rm -f "$tmp"
+    fail "File tải về không phải installer fb-build hợp lệ ($INSTALLER_URL)"
+  fi
+  ok "Đang dùng: $TOOL_VERSION · mới nhất: $latest"
+
+  if ! newer_than_tool "$latest"; then
+    rm -f "$tmp"
+    echo
+    echo "fb-build đã là bản mới nhất."
+    return 0
+  fi
+  if $CHECK_ONLY; then
+    rm -f "$tmp"
+    next_step "cập nhật lên $latest: ${C_B}fb-build upgrade${C_0}"
+    return 0
+  fi
+
+  # Running from a checkout of the tool's own repo: upgrading would overwrite bin/fb-build.
+  if git -C "$dir" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    rm -f "$tmp"
+    fail "$dir/fb-build nằm trong git repo, không tự cập nhật. Dùng bản đã cài bằng installer."
+  fi
+
+  # Not piped into bash: the installer can then ask on the terminal (Lark
+  # webhooks password, Firebase CLI) as usual.
+  local status=0
+  bash "$tmp" "$dir" || status=$?
+  rm -f "$tmp"
+  (( status == 0 )) || fail "Cập nhật lỗi (exit $status)"
+}
+
 cmd_xcodes() {
   local installed current v app
   installed="$(list_xcodes)"
@@ -1331,6 +1507,8 @@ cmd_xcodes() {
 case "$CMD" in
   init) cmd_init ;;
   xcodes) cmd_xcodes ;;
+  cleanup) cmd_cleanup ;;
+  upgrade) cmd_upgrade ;;
   run) cmd_run ;;
 esac
 __FB_BUILD_TOOL__
