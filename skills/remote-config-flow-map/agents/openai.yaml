@@ -1,0 +1,4 @@
+interface:
+  display_name: "Remote Config Flow Map"
+  short_description: "Dựng và sửa workflow trên Desktop, chỉ lưu local"
+  default_prompt: "$remote-config-flow-map"
