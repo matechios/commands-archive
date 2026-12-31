@@ -67,11 +67,9 @@ main() {
         *)    rc= ;;
       esac
       if [[ -n "$rc" ]] && grep -qsF -e "$BIN_DIR" -e "$path_dir" "$rc"; then
-        ok "PATH: ${rc/#$HOME/~} đã có ${BIN_DIR/#$HOME/~}"
-        todo+=("Mở Terminal mới (hoặc chạy: exec ${SHELL##*/})"$'\t'"$once")
+        ok "PATH: ${rc/#$HOME/~} đã có ${BIN_DIR/#$HOME/~} ${C_DIM}(mở Terminal mới để dùng)${C_0}"
       elif [[ -n "$rc" ]] && printf '\n# fb-build\nexport PATH="%s:$PATH"\n' "$path_dir" >> "$rc"; then
-        ok "PATH: đã thêm ${BIN_DIR/#$HOME/~} vào ${rc/#$HOME/~}"
-        todo+=("Mở Terminal mới (hoặc chạy: exec ${SHELL##*/})"$'\t'"$once")
+        ok "PATH: đã thêm ${BIN_DIR/#$HOME/~} vào ${rc/#$HOME/~} ${C_DIM}(mở Terminal mới để dùng)${C_0}"
       else
         warn "${BIN_DIR/#$HOME/~} chưa có trong PATH"
         todo+=("Thêm vào file cấu hình shell: export PATH=\"$path_dir:\$PATH\", rồi mở Terminal mới"$'\t'"$once")
@@ -80,11 +78,22 @@ main() {
   esac
 
   xcodes="$("$TARGET" xcodes 2>/dev/null | sed -n 's/^  [* ] \([^ ]*\) .*/\1/p' | paste -sd, - | sed 's/,/, /g')"
-  if [[ -z "$xcodes" ]]; then
-    bad "Chưa cài Xcode"
-    todo=("Cài Xcode từ App Store rồi chạy lại lệnh cài đặt này"$'\t'"$once" ${todo[@]+"${todo[@]}"})
+  studio="$(ls -d "/Applications/Android Studio"*.app "$HOME/Applications/Android Studio"*.app 2>/dev/null | sed -n 1p || true)"
+  # Where fb-build looks for the SDK when local.properties has no sdk.dir.
+  sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}"
+  if [[ -z "$xcodes$studio" ]]; then
+    bad "Chưa cài Xcode hoặc Android Studio"
+    todo=("Cài Xcode (app iOS) hoặc Android Studio (app Android) rồi chạy lại lệnh cài đặt này"$'\t'"$once" ${todo[@]+"${todo[@]}"})
   else
-    ok "Xcode $xcodes"
+    if [[ -n "$xcodes" ]]; then ok "Xcode $xcodes"; else warn "Chưa cài Xcode (chỉ cần cho app iOS)"; fi
+    if [[ -z "$studio" ]]; then
+      warn "Chưa cài Android Studio (chỉ cần cho app Android)"
+    elif [[ -d "$sdk" ]]; then
+      ok "Android Studio: ${studio/#$HOME/~} · SDK ${sdk/#$HOME/~}"
+    else
+      warn "Android Studio chưa có Android SDK (chỉ cần cho app Android)"
+      todo+=("Mở Android Studio để tải Android SDK"$'\t'"$once")
+    fi
   fi
 
   # Ask on the terminal: under curl | bash, stdin is the script.
@@ -120,12 +129,16 @@ main() {
     fi
     todo+=("$login")
   fi
-  xcode_opt="--xcode VERSION   chọn Xcode để build, mặc định bản Xcode đang dùng"
-  [[ -z "$xcodes" ]] || xcode_opt+=" (đã cài: $xcodes)"
-  todo+=("Trong thư mục repo app: fb-build init"$'\t'"chỉ làm 1 lần cho mỗi repo"$'\t'"$xcode_opt")
+  ready=false
+  (( ${#todo[@]} > 0 )) || ready=true
+  # Options of a step are tab-separated, one line each.
+  init_opt=
+  [[ -z "$xcodes" ]] || init_opt="--xcode VERSION   (iOS) chọn Xcode, mặc định bản đang dùng (đã cài: $xcodes)"
+  todo+=("Trong repo app: fb-build init"$'\t'"1 lần mỗi repo, tự nhận iOS/Android"$'\t'"$init_opt")
+  todo+=("fb-build -v 1.2.0 -b 42"$'\t'"build và upload, --dry-run để chỉ kiểm tra")
 
   echo
-  if (( ${#todo[@]} == 1 )); then
+  if $ready; then
     echo "${C_GRN}${C_B}Cài đặt xong.${C_0}"
   else
     echo "${C_YEL}${C_B}Đã cài fb-build.${C_0}"
@@ -136,7 +149,7 @@ main() {
     n=$((n + 1))
     IFS=$'\t' read -r cmd note opt <<< "$item"
     echo "  $n. ${C_B}$cmd${C_0} ${C_DIM}($note)${C_0}"
-    [[ -z "$opt" ]] || echo "     $opt"
+    [[ -z "$opt" ]] || echo "     ${opt//$'\t'/$'\n'     }"
   done
 }
 
@@ -181,7 +194,7 @@ install_lark_webhooks() {
   ok "Lark webhooks: $teams team id"
 }
 
-# Same cipher as the sync workflow. The password goes through the environment,
+# Same cipher as the sync workflow and refresh_lark_webhooks in fb-build. The password goes through the environment,
 # not the command line, so ps does not show it.
 decrypt_lark() {
   [[ -n "$1" ]] || return 1
@@ -230,14 +243,22 @@ lark_skipped() {
 tool_body() {
 cat <<'__FB_BUILD_TOOL__'
 #!/bin/bash
-# fb-build: archive the iOS app in the current git repo on this Mac and
-# upload it to Firebase App Distribution. The archive is signed the way the
+# fb-build: build the iOS or Android app in the current git repo on this Mac
+# and upload it to Firebase App Distribution.
+#
+# iOS: the archive is signed the way the
 # project is set up in Xcode; the .ipa is exported like Distribute App → Custom
 # → Release Testing with manual signing, using the release-testing (ad hoc)
 # profiles and Apple Distribution certificate installed on this Mac, so the
 # export does not need an Apple account. The upload uses the account from
 # `firebase login`, and the build goes to every tester group of the Firebase
 # project and to the testers listed in the config. Only committed code is built.
+#
+# Android ("platform": "android" in the config): ./gradlew :<module>:assembleDebug
+# builds the debug APK, signed with the debug keystore,
+# using the JDK of Android Studio unless JAVA_HOME is set. The Lark webhook is
+# picked by "team" in the config: the Google Play account whose "app_ids" in
+# the webhooks file lists a package of the app, found by init.
 #
 #   fb-build [options]          check, build and upload
 #   fb-build init [options]     create .team-tools/fb-build.json for this repo
@@ -259,7 +280,7 @@ cat <<'__FB_BUILD_TOOL__'
 set -euo pipefail
 
 # Bump TOOL_VERSION for every release.
-TOOL_VERSION=1.0.5
+TOOL_VERSION=1.1.0
 CONFIG_NAME=.team-tools/fb-build.json
 OUT_ROOT="${FB_BUILD_HOME:-$HOME/Library/Developer/fb-build}"
 KEEP_RUNS=5
@@ -269,7 +290,9 @@ PLISTBUDDY=/usr/libexec/PlistBuddy
 # `fb-build upgrade` runs it.
 INSTALLER_URL="${FB_BUILD_INSTALLER_URL:-https://raw.githubusercontent.com/matechios/commands-archive/main/fb-build/fb-build-installer.sh}"
 LARK_WEBHOOKS="${FB_BUILD_LARK_WEBHOOKS:-$HOME/.config/fb-build/fb-build-lark-webhooks.json}"
-KNOWN_KEYS="scheme workspace project configuration firebase_plist export_options_plist xcode testers"
+# Encrypted webhooks published by the sync workflow; init downloads them again.
+LARK_URL="${FB_BUILD_LARK_URL:-https://raw.githubusercontent.com/matechios/commands-archive/main/fb-build/fb-build-lark-webhooks.json.enc}"
+KNOWN_KEYS="scheme workspace project configuration firebase_plist export_options_plist xcode testers platform module firebase_json team"
 # Xcode 16 keeps provisioning profiles in the first, older Xcodes in the second.
 PROFILE_DIRS=("$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles" "$HOME/Library/MobileDevice/Provisioning Profiles")
 
@@ -290,12 +313,12 @@ next_step() { echo; echo "${C_B}Tiếp theo:${C_0} $*"; }
 
 usage() {
   cat <<'EOF'
-Build app iOS trong repo hiện tại và upload lên Firebase App Distribution.
+Build app iOS hoặc Android trong repo hiện tại và upload lên Firebase App Distribution.
 
   fb-build [tùy chọn]        kiểm tra, build, upload
   fb-build init [tùy chọn]   tạo config cho repo
   fb-build xcodes            liệt kê Xcode đã cài
-  fb-build cleanup           xóa archive, ipa, log đã build của repo
+  fb-build cleanup           xóa bản build (archive, ipa, apk, log) của repo
   fb-build upgrade           cập nhật tool lên bản mới nhất
   fb-build --version         in version của tool
 
@@ -306,9 +329,8 @@ Build:
   --dry-run      chỉ kiểm tra, không build
 
 Init:
-  --scheme X     scheme
-  --plist PATH   GoogleService-Info*.plist dùng để upload
-  --xcode X      version Xcode (vd 16.4) hoặc đường dẫn .app
+  --scheme X     scheme (iOS)
+  --xcode X      version Xcode (vd 16.4) hoặc đường dẫn .app (iOS)
 
 Cleanup:
   --all          xóa của mọi repo, không chỉ repo hiện tại
@@ -333,7 +355,7 @@ esac
 
 OPT_MESSAGE= OPT_XCODE= DRY_RUN=false
 OPT_APP_VERSION= OPT_BUILD_NUMBER=
-OPT_SCHEME= OPT_PLIST=
+OPT_SCHEME=
 CLEAN_ALL=false CHECK_ONLY=false
 
 need_arg() { [[ $# -ge 2 ]] || fail "Thiếu giá trị cho $1"; }
@@ -347,7 +369,6 @@ while (($#)); do
     run:-v | run:--app-version) need_arg "$@"; OPT_APP_VERSION="$2"; shift 2 ;;
     run:-b | run:--build-number) need_arg "$@"; OPT_BUILD_NUMBER="$2"; shift 2 ;;
     init:--scheme) need_arg "$@"; OPT_SCHEME="$2"; shift 2 ;;
-    init:--plist) need_arg "$@"; OPT_PLIST="$2"; shift 2 ;;
     init:--xcode) need_arg "$@"; OPT_XCODE="$2"; shift 2 ;;
     cleanup:--all) CLEAN_ALL=true; shift ;;
     cleanup:--dry-run) DRY_RUN=true; shift ;;
@@ -399,6 +420,10 @@ load_config() {
   CFG_EXPORT_OPTIONS="$(cfg_str export_options_plist)"
   CFG_XCODE="$(cfg_str xcode)"
   CFG_TESTERS="$(cfg_str testers)"
+  CFG_PLATFORM="$(cfg_str platform)"
+  CFG_MODULE="$(cfg_str module)"
+  CFG_FIREBASE_JSON="$(cfg_str firebase_json)"
+  CFG_TEAM="$(cfg_str team)"
 }
 
 # Installed Xcode apps as "<version><TAB><path>", newest first.
@@ -531,6 +556,64 @@ find_firebase_plists() {
     -not -path "./.git/*" -not -path "*/Pods/*" -not -path "*/build/*" -not -path "*/DerivedData/*" \
     -not -path "*/.build/*" -not -path "*/Carthage/*" -not -path "*.xcarchive/*" \
     | sed 's|^\./||' | sort
+}
+
+# google-services.json files in the source tree (including git-ignored ones).
+find_google_services() {
+  find . -name google-services.json -type f -not -path "*/build/*" -not -path "*/.gradle/*" \
+    -not -path "./.git/*" | sed 's|^\./||' | sort
+}
+
+# Android apps of google-services.json $1 as "<package><TAB><app id>".
+firebase_clients() {
+  local i=0 id
+  while id="$(plutil -extract "client.$i.client_info.mobilesdk_app_id" raw -o - "$1" 2>/dev/null)"; do
+    printf '%s\t%s\n' "$(plutil -extract "client.$i.client_info.android_client_info.package_name" raw -o - "$1" 2>/dev/null || true)" "$id"
+    i=$((i + 1))
+  done
+}
+
+# Team IDs in the Lark webhooks file.
+lark_teams() {
+  plutil -convert xml1 -o - "$LARK_WEBHOOKS" 2>/dev/null | sed -n $'s|^\t<key>\\(.*\\)</key>$|\\1|p'
+}
+
+# Downloads the Lark webhooks again and decrypts them with the password the
+# installer saved, so init sees teams and app_ids added since the install
+# without running the installer again. Same cipher as the installer; the old
+# copy stays when anything fails.
+refresh_lark_webhooks() {
+  local key enc out
+  key="$(dirname "$LARK_WEBHOOKS")/lark-webhooks.key"
+  if [[ ! -f "$key" ]]; then
+    warn "Chưa có mật khẩu Lark webhooks trên máy này: chạy lại installer để nhập"
+    return 0
+  fi
+  enc="$(mktemp -t fb-build-lark)"
+  out="$(mktemp -t fb-build-lark)"
+  if ! curl -fsSL --max-time 15 "$LARK_URL" -o "$enc" 2>/dev/null; then
+    warn "Không tải được Lark webhooks mới, dùng bản đang có trên máy"
+  # The password goes through the environment, not the command line, so ps does not show it.
+  elif ! LARK_PW="$(cat "$key")" /usr/bin/openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -md sha256 -a -A \
+      -pass env:LARK_PW -in "$enc" -out "$out" 2>/dev/null || ! plutil -convert xml1 -o /dev/null "$out" 2>/dev/null; then
+    warn "Không giải mã được Lark webhooks mới (mật khẩu đã đổi?): chạy lại installer để nhập mật khẩu mới"
+  else
+    # mktemp made it 0600, so the webhooks stay readable by this user only.
+    mv -f "$out" "$LARK_WEBHOOKS"
+  fi
+  rm -f "$enc" "$out"
+}
+
+# "<team><TAB><application id>" for every "app_ids" entry of the Lark webhooks.
+lark_app_ids() {
+  local k i id
+  for k in $(lark_teams); do
+    i=0
+    while id="$(plutil -extract "$k.app_ids.$i" raw -o - "$LARK_WEBHOOKS" 2>/dev/null)"; do
+      printf '%s\t%s\n' "$k" "$id"
+      i=$((i + 1))
+    done
+  done
 }
 
 # Interactive pick from a list when stdin is a terminal.
@@ -693,10 +776,44 @@ cmd_init() {
   start_version_check
   # Also when init stops on an error; reported once.
   trap warn_if_outdated EXIT
+  refresh_lark_webhooks
+  local tmp
+  tmp="$(mktemp -t fb-build-init)"
+  plutil -create xml1 "$tmp"
+  # One native app per repo: a gradlew at the root is Android, else iOS.
+  if [[ -f gradlew ]]; then
+    [[ -z "$OPT_SCHEME$OPT_XCODE" ]] || fail "Repo Android: --scheme và --xcode chỉ dùng cho app iOS"
+    init_android "$tmp"
+  else
+    init_ios "$tmp"
+  fi
+  init_testers "$tmp"
+  save_config "$tmp"
+}
+
+# Picks one of the paths in $2 (one per line) for prompt $1: the only one
+# with "dev" in its name, else asked on a terminal; $3 says how to name it
+# otherwise.
+pick_config_file() {
+  local files="$2" dev
+  dev="$(grep -iE '(^|/)[^/]*dev[^/]*$' <<< "$files" || true)"
+  if [[ -n "$dev" && $(wc -l <<< "$dev") -eq 1 ]]; then
+    echo "$dev"
+  elif [[ -t 0 ]]; then
+    local -a list=()
+    while IFS= read -r p; do list+=("$p"); done <<< "$files"
+    choose "$1" "${list[@]}"
+  else
+    fail "Không tự chọn được, $3. Có: $(paste -sd, - <<< "$files" | sed 's/,/, /g')"
+  fi
+}
+
+init_ios() {
+  local tmp="$1"
   CFG_XCODE=
   # select_xcode and check_xcode already say what is wrong.
   select_xcode && check_xcode || exit 1
-  detect_container || fail "Repo cần có đúng một .xcworkspace, hoặc đúng một .xcodeproj nếu không có workspace."
+  detect_container || fail "Repo cần có đúng một .xcworkspace, hoặc đúng một .xcodeproj nếu không có workspace (app Android: cần gradlew ở gốc repo)."
   ok "${WORKSPACE:-$PROJECT}"
 
   local scheme="$OPT_SCHEME" schemes
@@ -715,54 +832,15 @@ cmd_init() {
   fi
   ok "Scheme: $scheme"
 
-  local plist="$OPT_PLIST" plists dev
-  if [[ -z "$plist" ]]; then
-    plists="$(find_firebase_plists)"
-    [[ -n "$plists" ]] || fail "Không tìm thấy GoogleService-Info*.plist nào trong repo. Truyền --plist <đường dẫn>."
-    dev="$(grep -iE '(^|/)[^/]*dev[^/]*$' <<< "$plists" || true)"
-    if [[ -n "$dev" && $(wc -l <<< "$dev") -eq 1 ]]; then
-      plist="$dev"
-    elif [[ -t 0 ]]; then
-      local -a list=()
-      while IFS= read -r p; do list+=("$p"); done <<< "$plists"
-      plist="$(choose "Chọn plist Firebase dùng để upload" "${list[@]}")"
-    else
-      fail "Không tự chọn được plist Firebase, chạy lại với --plist <đường dẫn>. Các file: $(paste -sd, - <<< "$plists" | sed 's/,/, /g')"
-    fi
-  fi
-  plist="${plist#./}"
-  [[ -f "$plist" ]] || fail "Không tìm thấy $plist"
-  local app_id project_id
-  app_id="$(plist_get GOOGLE_APP_ID "$plist")" || fail "$plist không có GOOGLE_APP_ID"
-  project_id="$(plist_get PROJECT_ID "$plist" || true)"
+  local plist plists
+  plists="$(find_firebase_plists)"
+  [[ -n "$plists" ]] || fail "Không tìm thấy GoogleService-Info*.plist nào trong repo."
+  plist="$(pick_config_file "Chọn plist Firebase dùng để upload" "$plists" "chạy fb-build init trong Terminal để chọn")" || exit 1
+  plist_get GOOGLE_APP_ID "$plist" >/dev/null || fail "$plist không có GOOGLE_APP_ID"
+  INIT_PROJECT_ID="$(plist_get PROJECT_ID "$plist" || true)"
   ok "Firebase plist: $plist"
-  if ! git ls-files --error-unmatch -- "$plist" >/dev/null 2>&1; then
-    warn "$plist không có trong git"
-  fi
-  # Builds go to every tester group, and to the project's testers saved in
-  # the config. Not being able to read them does not stop init: the build
-  # checks Firebase access again.
-  local groups= testers=
-  if ! command -v "$FIREBASE" >/dev/null 2>&1; then
-    warn "Chưa cài Firebase CLI nên không đọc được tester. Cài bằng: brew install firebase-cli"
-  elif ! firebase_json appdistribution:groups:list --project "$project_id"; then
-    warn "Không đọc được tester của project $project_id${FB_ERROR:+: $FB_ERROR}"
-  else
-    groups="$(tester_groups)"
-    [[ -z "$groups" ]] || ok "Nhóm tester: ${groups//,/, }"
-    if firebase_json appdistribution:testers:list --project "$project_id"; then
-      testers="$(tester_emails)"
-      [[ -z "$testers" ]] || ok "Tester: ${testers//,/, }"
-    else
-      warn "Không đọc được tester của project $project_id${FB_ERROR:+: $FB_ERROR}"
-    fi
-    [[ -n "$groups" || -n "$testers" ]] \
-      || warn "Project $project_id chưa có tester nào: build chỉ được upload, không gửi cho ai"
-  fi
+  git ls-files --error-unmatch -- "$plist" >/dev/null 2>&1 || warn "$plist không có trong git"
 
-  local tmp
-  tmp="$(mktemp -t fb-build-init)"
-  plutil -create xml1 "$tmp"
   if [[ -n "$WORKSPACE" ]]; then
     plutil -insert workspace -string "$WORKSPACE" "$tmp"
   else
@@ -774,7 +852,75 @@ cmd_init() {
   # every machine, a path may not be.
   [[ -z "$(xcode_version)" ]] || plutil -insert xcode -string "$(xcode_version)" "$tmp"
   plutil -insert firebase_plist -string "$plist" "$tmp"
-  [[ -z "$testers" ]] || plutil -insert testers -string "$testers" "$tmp"
+}
+
+init_android() {
+  local tmp="$1" json jsons module packages teams team= name
+  jsons="$(find_google_services)"
+  [[ -n "$jsons" ]] || fail "Không tìm thấy google-services.json nào trong repo."
+  if [[ $(wc -l <<< "$jsons") -eq 1 ]]; then
+    json="$jsons"
+  else
+    json="$(pick_config_file "Chọn google-services.json dùng để upload" "$jsons" "chạy fb-build init trong Terminal để chọn")" || exit 1
+  fi
+  INIT_PROJECT_ID="$(plutil -extract project_info.project_id raw -o - "$json" 2>/dev/null || true)"
+  [[ -n "$INIT_PROJECT_ID" && -n "$(firebase_clients "$json")" ]] || fail "$json không phải google-services.json hợp lệ"
+  ok "Firebase: $json ($INIT_PROJECT_ID)"
+  git ls-files --error-unmatch -- "$json" >/dev/null 2>&1 || warn "$json không có trong git"
+
+  # The module is the directory with the json, or the one above its src/<build type>/.
+  if [[ "$json" == */src/* ]]; then module="${json%%/src/*}"; else module="$(dirname "$json")"; fi
+  [[ "$module" != . ]] || fail "$json phải nằm trong thư mục module (vd app/google-services.json)"
+  ok "Module: $module"
+
+  # Lark webhook by Google Play account (projects of one account share it):
+  # the team whose "app_ids" lists a package of the json.
+  packages="$(firebase_clients "$json" | cut -f1 | paste -sd' ' -)"
+  teams="$(lark_app_ids | awk -F'\t' -v p=" $packages " 'index(p, " " $2 " ") && !seen[$1]++ { print $1 }')"
+  if [[ ! -f "$LARK_WEBHOOKS" ]]; then
+    warn "Không có ${LARK_WEBHOOKS/#$HOME/~}: build không gửi thông báo Lark. Chạy lại installer để tải về"
+  elif [[ -z "$teams" ]]; then
+    warn "Không team Lark nào có app ${packages// /, }: build không gửi thông báo Lark. Cách sửa: thêm application id của app vào \"app_ids\" của team trong fb-build-lark-webhooks.json, rồi chạy lại fb-build init"
+  elif [[ $(wc -l <<< "$teams") -gt 1 ]]; then
+    warn "App thuộc nhiều team Lark ($(paste -sd, - <<< "$teams" | sed 's/,/, /g')): build không gửi thông báo Lark. Mỗi application id chỉ nên nằm trong \"app_ids\" của một team"
+  else
+    team="$teams"
+    name="$(plutil -extract "$team.name" raw -o - "$LARK_WEBHOOKS" 2>/dev/null || true)"
+    ok "Lark: ${name:-$team} ($team)"
+  fi
+
+  plutil -insert platform -string android "$tmp"
+  plutil -insert module -string "$module" "$tmp"
+  plutil -insert firebase_json -string "$json" "$tmp"
+  [[ -z "$team" ]] || plutil -insert team -string "$team" "$tmp"
+}
+
+# Builds go to every tester group, and to the project's testers saved in
+# the config. Not being able to read them does not stop init: the build
+# checks Firebase access again.
+init_testers() {
+  local groups= testers=
+  if ! command -v "$FIREBASE" >/dev/null 2>&1; then
+    warn "Chưa cài Firebase CLI nên không đọc được tester. Cài bằng: brew install firebase-cli"
+  elif ! firebase_json appdistribution:groups:list --project "$INIT_PROJECT_ID"; then
+    warn "Không đọc được tester của project $INIT_PROJECT_ID${FB_ERROR:+: $FB_ERROR}"
+  else
+    groups="$(tester_groups)"
+    [[ -z "$groups" ]] || ok "Nhóm tester: ${groups//,/, }"
+    if firebase_json appdistribution:testers:list --project "$INIT_PROJECT_ID"; then
+      testers="$(tester_emails)"
+      [[ -z "$testers" ]] || ok "Tester: ${testers//,/, }"
+    else
+      warn "Không đọc được tester của project $INIT_PROJECT_ID${FB_ERROR:+: $FB_ERROR}"
+    fi
+    [[ -n "$groups" || -n "$testers" ]] \
+      || warn "Project $INIT_PROJECT_ID chưa có tester nào: build chỉ được upload, không gửi cho ai"
+  fi
+  [[ -z "$testers" ]] || plutil -insert testers -string "$testers" "$1"
+}
+
+save_config() {
+  local tmp="$1"
   # plutil escapes "/" as "\/"; both are valid JSON, the plain form reads better.
   mkdir -p "$(dirname "$CONFIG")"
   plutil -convert json -r -o - "$tmp" | sed 's|\\/|/|g' > "$CONFIG"
@@ -830,6 +976,12 @@ preflight() {
   fi
   load_config
   ok "Cấu hình: $CONFIG_NAME"
+  PLATFORM="${CFG_PLATFORM:-ios}"
+  case "$PLATFORM" in
+    android) preflight_android; return ;;
+    ios) ;;
+    *) bad "\"platform\" trong $CONFIG_NAME phải là ios hoặc android (nhận: $PLATFORM)"; return ;;
+  esac
   CONFIGURATION="${CFG_CONFIGURATION:-Debug}"
 
   # Xcode, workspace and scheme
@@ -891,13 +1043,98 @@ preflight() {
 
   PROFILES=
   check_signing
+  check_firebase "$SRC_PLIST"
+}
 
-  # Firebase CLI, login and tester groups
+# Firebase CLI, login and tester groups, once the Firebase config ($1) is valid.
+check_firebase() {
   TESTER_GROUPS= TESTERS=
   if ! command -v "$FIREBASE" >/dev/null 2>&1; then
     bad "Chưa cài Firebase CLI: brew install firebase-cli"
-  elif [[ -n "$SRC_PLIST" ]]; then
+  elif [[ -n "$1" ]]; then
     check_firebase_access
+  fi
+}
+
+# Android: SCHEME holds the module and CONFIGURATION the build type, so the
+# release notes, upload and Lark steps read them as for iOS.
+preflight_android() {
+  SCHEME="${CFG_MODULE:-app}"
+  CONFIGURATION=debug
+  select_java
+  if [[ ! -f gradlew ]]; then
+    bad "Không có gradlew ở gốc repo"
+  else
+    check_android_sdk
+    local version
+    version="$(gradle_version)"
+    ok "Gradle: module $SCHEME | $CONFIGURATION${version:+ | $version}"
+    [[ -n "$version" ]] || warn "Không đọc được version trong $SCHEME/build.gradle, sẽ hiện sau khi build"
+  fi
+  [[ -z "$OPT_BUILD_NUMBER" || "$OPT_BUILD_NUMBER" =~ ^[0-9]+$ ]] \
+    || bad "-b của Android là versionCode, phải là số nguyên (nhận: $OPT_BUILD_NUMBER)"
+
+  local json="$CFG_FIREBASE_JSON"
+  SRC_JSON= FB_CLIENTS=
+  json="${json#./}"
+  if [[ -z "$json" ]]; then
+    bad "Thiếu \"firebase_json\" trong $CONFIG_NAME. Chạy: fb-build init"
+  elif [[ ! -f "$json" ]]; then
+    bad "Không tìm thấy $json (\"firebase_json\" trong $CONFIG_NAME)"
+  else
+    PROJECT_ID="$(plutil -extract project_info.project_id raw -o - "$json" 2>/dev/null || true)"
+    FB_CLIENTS="$(firebase_clients "$json")"
+    if [[ -z "$PROJECT_ID" || -z "$FB_CLIENTS" ]]; then
+      bad "$json không phải google-services.json hợp lệ"
+    else
+      SRC_JSON="$json"
+      ok "Firebase: $json ($PROJECT_ID)"
+    fi
+  fi
+
+  local name
+  if [[ -z "$CFG_TEAM" ]]; then
+    warn "Chưa có team Lark: không gửi thông báo Lark. Cách sửa: thêm application id của app vào \"app_ids\" của team trong fb-build-lark-webhooks.json, rồi chạy lại fb-build init"
+  elif name="$(plutil -extract "$CFG_TEAM.name" raw -o - "$LARK_WEBHOOKS" 2>/dev/null)"; then
+    ok "Lark: $name ($CFG_TEAM)"
+  else
+    warn "Chưa có webhook Lark cho team $CFG_TEAM trong ${LARK_WEBHOOKS/#$HOME/~}: không gửi thông báo Lark"
+  fi
+  check_firebase "$SRC_JSON"
+}
+
+# JAVA_HOME for Gradle: the one set, else the JDK bundled with Android Studio
+# (what Android Studio builds with), else the default JDK of this Mac.
+select_java() {
+  local d
+  if [[ -z "${JAVA_HOME:-}" ]]; then
+    for d in "/Applications/Android Studio"*.app "$HOME/Applications/Android Studio"*.app; do
+      [[ -x "$d/Contents/jbr/Contents/Home/bin/java" ]] && { export JAVA_HOME="$d/Contents/jbr/Contents/Home"; break; }
+    done
+  fi
+  [[ -n "${JAVA_HOME:-}" ]] || JAVA_HOME="$(/usr/libexec/java_home 2>/dev/null)" || true
+  if [[ -z "${JAVA_HOME:-}" || ! -x "$JAVA_HOME/bin/java" ]]; then
+    bad "Không tìm thấy JDK. Cài Android Studio, hoặc đặt JAVA_HOME"
+    return
+  fi
+  export JAVA_HOME
+  ok "Java: $("$JAVA_HOME/bin/java" -version 2>&1 | sed -n 1p) ${C_DIM}($JAVA_HOME)${C_0}"
+}
+
+# sdk.dir of local.properties, else ANDROID_HOME, else where Android Studio
+# installs it.
+check_android_sdk() {
+  local sdk
+  sdk="$(sed -n 's/^sdk\.dir=//p' local.properties 2>/dev/null | sed -n 1p)"
+  [[ -n "$sdk" ]] || sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+  if [[ -z "$sdk" && -d "$HOME/Library/Android/sdk" ]]; then
+    sdk="$HOME/Library/Android/sdk"
+    export ANDROID_HOME="$sdk"
+  fi
+  if [[ -n "$sdk" && -d "$sdk" ]]; then
+    ok "Android SDK: $sdk"
+  else
+    bad "Không tìm thấy Android SDK${sdk:+ tại $sdk}. Mở project bằng Android Studio một lần, hoặc đặt ANDROID_HOME"
   fi
 }
 
@@ -926,10 +1163,29 @@ app_version() {
     break
   done
   rm -f "$json"
+  version_line "$version" "$build"
+}
+
+# Android: versionName / versionCode written as literals in the module's
+# build.gradle(.kts); a value computed in Gradle reads as unknown.
+gradle_version() {
+  local f version= build=
+  for f in "$SCHEME/build.gradle.kts" "$SCHEME/build.gradle"; do
+    [[ -f "$f" ]] || continue
+    version="$(sed -nE "s/^[[:space:]]*versionName[[:space:]]*=?[[:space:]]*[\"']([^\"']+)[\"'].*/\1/p" "$f" | head -1)"
+    build="$(sed -nE 's/^[[:space:]]*versionCode[[:space:]]*=?[[:space:]]*([0-9]+).*/\1/p' "$f" | head -1)"
+    [[ "$version" != *'$'* ]] || version=
+    break
+  done
+  version_line "$version" "$build"
+}
+
+# "version (build)" the build will get from -v/-b over the project's $1 ($2).
+version_line() {
   if [[ -z "$OPT_APP_VERSION$OPT_BUILD_NUMBER" ]]; then
-    [[ -z "$version$build" ]] || echo "${version:-?} (${build:-?})"
+    [[ -z "$1$2" ]] || echo "${1:-?} (${2:-?})"
   else
-    echo "${OPT_APP_VERSION:-${version:-?}} (${OPT_BUILD_NUMBER:-${build:-?}}) ${C_DIM}· project: ${version:-?} (${build:-?})${C_0}"
+    echo "${OPT_APP_VERSION:-${1:-?}} (${OPT_BUILD_NUMBER:-${2:-?}}) ${C_DIM}· project: ${1:-?} (${2:-?})${C_0}"
   fi
 }
 
@@ -1157,13 +1413,72 @@ stage_export() {
     -exportPath "$EXPORT_PATH" \
     -exportOptionsPlist "$options" \
     ${updates[@]+"${updates[@]}"}
-  IPA="$(find "$EXPORT_PATH" -maxdepth 1 -name "*.ipa" | sed -n 1p)"
-  [[ -n "$IPA" ]] || fail "Export xong nhưng không thấy file .ipa trong $EXPORT_PATH"
-  ok "$IPA ($(du -h "$IPA" | cut -f1 | tr -d ' ')) ${C_DIM}· $ELAPSED${C_0}"
+  ARTIFACT="$(find "$EXPORT_PATH" -maxdepth 1 -name "*.ipa" | sed -n 1p)"
+  [[ -n "$ARTIFACT" ]] || fail "Export xong nhưng không thấy file .ipa trong $EXPORT_PATH"
+  ok "$ARTIFACT ($(du -h "$ARTIFACT" | cut -f1 | tr -d ' ')) ${C_DIM}· $ELAPSED${C_0}"
+}
+
+# Android: ./gradlew :<module>:assembleDebug. -v/-b go through the
+# properties Android Studio uses to override versionName/versionCode.
+stage_gradle() {
+  local out meta= m file package status=0
+  local -a args=(":${SCHEME//\//:}:assembleDebug" --console=plain)
+  [[ -z "$OPT_APP_VERSION" ]] || args+=("-Pandroid.injected.version.name=$OPT_APP_VERSION")
+  [[ -z "$OPT_BUILD_NUMBER" ]] || args+=("-Pandroid.injected.version.code=$OPT_BUILD_NUMBER")
+  out="$SCHEME/build/outputs/apk"
+  # The worktree keeps build/ between runs; no APK of an earlier run is picked up.
+  rm -rf "$out"
+  run_logged "Đang build…" "$LOG_DIR/gradle.log" sh ./gradlew "${args[@]}" || status=$?
+  if (( status != 0 )); then
+    sed -n '/^\* What went wrong:/,/^\* Try:/p' "$LOG_DIR/gradle.log" | grep -v '^\* Try:' | head -12 | sed 's/^/    /' >&2 || true
+    explain_gradle_failure "$LOG_DIR/gradle.log"
+    fail "Gradle lỗi (exit $status)"
+  fi
+
+  # output-metadata.json (Android Gradle Plugin 4.1+) names the APK and its version.
+  while IFS= read -r m; do
+    [[ "$(plutil -extract variantName raw -o - "$m" 2>/dev/null)" == debug ]] && { meta="$m"; break; }
+  done < <(find "$out" -name output-metadata.json 2>/dev/null)
+  # shortcut: with product flavors there is no plain "debug" variant (only devDebug, prodDebug...); add a variant choice when a project needs it.
+  [[ -n "$meta" ]] || fail "Build xong nhưng không thấy APK debug trong $out. Project có product flavor (devDebug, prodDebug…) chưa được hỗ trợ."
+  # shortcut: with ABI/density splits there are several APKs and the first one is uploaded; pick by filter when a project needs that.
+  file="$(plutil -extract elements.0.outputFile raw -o - "$meta")"
+  APP_VERSION="$(plutil -extract elements.0.versionName raw -o - "$meta" 2>/dev/null || echo "?")"
+  APP_BUILD="$(plutil -extract elements.0.versionCode raw -o - "$meta" 2>/dev/null || echo "?")"
+  package="$(plutil -extract applicationId raw -o - "$meta" 2>/dev/null || true)"
+  if [[ -n "$OPT_APP_VERSION" && "$APP_VERSION" != "$OPT_APP_VERSION" ]]; then
+    fail "APK có versionName $APP_VERSION, không phải $OPT_APP_VERSION"
+  fi
+  if [[ -n "$OPT_BUILD_NUMBER" && "$APP_BUILD" != "$OPT_BUILD_NUMBER" ]]; then
+    fail "APK có versionCode $APP_BUILD, không phải $OPT_BUILD_NUMBER"
+  fi
+  # Kept with the run: the next build overwrites build/ in the worktree.
+  ARTIFACT="$RUN_DIR/$file"
+  cp "$(dirname "$meta")/$file" "$ARTIFACT"
+  ok "APK: $package $APP_VERSION ($APP_BUILD) $(du -h "$ARTIFACT" | cut -f1 | tr -d ' ') ${C_DIM}· $ELAPSED${C_0}"
+
+  # The google-services plugin fails the build when the json has no app for
+  # the package, so the APK carries the config of this app.
+  APP_ID="$(awk -F'\t' -v p="$package" '$1 == p { print $2; exit }' <<< "$FB_CLIENTS")"
+  [[ -n "$APP_ID" ]] || fail "$SRC_JSON không có app Android $package. Kiểm tra \"firebase_json\" trong $CONFIG_NAME."
+}
+
+explain_gradle_failure() {
+  local log="$1"
+  if grep -qE "SDK location not found|ANDROID_HOME|ANDROID_SDK_ROOT" "$log"; then
+    hint "Không tìm thấy Android SDK. Mở project bằng Android Studio một lần, hoặc đặt ANDROID_HOME."
+  elif grep -qE "Task '.*' not found|Cannot locate tasks that match|project '.*' not found" "$log"; then
+    hint "Không có task assembleDebug trong module $SCHEME. Kiểm tra \"module\" trong $CONFIG_NAME; project có product flavor chưa được hỗ trợ."
+  elif grep -qE "No matching client found for package name" "$log"; then
+    hint "google-services.json không có app cho package của bản debug."
+  elif grep -qE "requires Java [0-9]+|Unsupported class file major version|incompatible with the Java|JAVA_HOME is set to an invalid" "$log"; then
+    hint "Sai version JDK. Dùng JDK của Android Studio, hoặc đặt JAVA_HOME tới JDK phù hợp."
+  fi
+  hint "Log đầy đủ: $log"
 }
 
 stage_upload() {
-  local -a args=(appdistribution:distribute "$IPA" --app "$APP_ID" --release-notes-file "$NOTES" --non-interactive)
+  local -a args=(appdistribution:distribute "$ARTIFACT" --app "$APP_ID" --release-notes-file "$NOTES" --non-interactive)
   [[ -z "$TESTER_GROUPS" ]] || args+=(--groups "$TESTER_GROUPS")
   [[ -z "$TESTERS" ]] || args+=(--testers "$TESTERS")
   local log="$LOG_DIR/upload.log" status=0
@@ -1177,7 +1492,7 @@ stage_upload() {
     elif grep -qiE "404|not found" "$log"; then
       hint "Không tìm thấy app $APP_ID hoặc project chưa bật App Distribution"
     fi
-    hint "File .ipa vẫn ở $IPA"
+    hint "File build vẫn ở $ARTIFACT"
     fail "Upload lỗi (exit $status). Log: $log"
   fi
   ok "Đã upload $SCHEME $APP_VERSION ($APP_BUILD) · $CONFIGURATION ${C_DIM}· $ELAPSED${C_0}"
@@ -1229,7 +1544,7 @@ notify_lark() {
 # local xcconfig...), without build output.
 list_ignored() {
   git ls-files --others --ignored --exclude-standard --directory \
-    | grep -vE '(^|/)(DerivedData|build|\.build)/$|\.(xcarchive|ipa)/?$|(^|/)\.DS_Store$' || true
+    | grep -vE '(^|/)(DerivedData|build|\.build|\.gradle)/$|\.(xcarchive|ipa)/?$|(^|/)\.DS_Store$' || true
 }
 
 # One build per repo at a time: they share the worktree and DerivedData.
@@ -1343,14 +1658,24 @@ cmd_run() {
   # Keep the Mac awake until this script exits.
   caffeinate -i -w $$ &
 
-  step "Archive $SCHEME ($CONFIGURATION)"
-  stage_checkout
-  stage_archive
-  stage_export
+  if [[ "$PLATFORM" == android ]]; then
+    step "Build $SCHEME ($CONFIGURATION)"
+    stage_checkout
+    stage_gradle
+  else
+    step "Archive $SCHEME ($CONFIGURATION)"
+    stage_checkout
+    stage_archive
+    stage_export
+  fi
   write_release_notes "$NOTES"
   step "Upload Firebase App Distribution"
   stage_upload
-  notify_lark "$(plist_get ApplicationProperties:Team "$ARCHIVE_PATH/Info.plist" || echo "${SIGN_TEAM:-}")"
+  if [[ "$PLATFORM" == android ]]; then
+    notify_lark "$CFG_TEAM"
+  else
+    notify_lark "$(plist_get ApplicationProperties:Team "$ARCHIVE_PATH/Info.plist" || echo "${SIGN_TEAM:-}")"
+  fi
   show_release_notes "$NOTES"
 }
 
@@ -1495,7 +1820,9 @@ cmd_upgrade() {
 }
 
 cmd_xcodes() {
-  local installed current v app
+  local installed current v app top
+  top="$(git rev-parse --show-toplevel 2>/dev/null || true)"
+  [[ -z "$top" || ! -f "$top/gradlew" ]] || fail "Repo Android không dùng Xcode"
   installed="$(list_xcodes)"
   [[ -n "$installed" ]] || fail "Chưa cài Xcode nào."
   current="$(default_developer_dir)"
