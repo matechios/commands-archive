@@ -4444,6 +4444,74 @@ body[data-tab=param] .search{max-width:480px}
 #main,.tabPage{grid-area:2/1}
 body:not([data-tab=param]) #main{visibility:hidden;pointer-events:none}
 .filtered .node.on[data-page]::before{scale:clamp(1,var(--inv),3.5)}
+.routeSlot{display:flex;flex-direction:column;justify-content:center;align-items:stretch;min-width:0;overflow:hidden;padding:14px 18px 10px;gap:14px}
+.routeControls{display:flex;align-items:center;flex-wrap:wrap;gap:7px;min-width:0}
+.routeControls .btn{padding:4px 11px;font-size:19px;line-height:1.25}
+.routeControls select,#pin .routeControls select{height:34px;min-width:0;font-size:13px;flex:1 1 160px;max-width:440px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.routeControls .caseSelect{color:var(--muted)}
+.routeCount{font-size:12px;color:var(--muted)}
+.routeStrip{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding:4px 0 10px}
+.routeNode,.routeEdge{background:none;border:0;color:var(--ink);cursor:pointer;min-width:0;padding:0;display:flex;flex-direction:column;align-items:center;gap:7px;font-size:13px;overflow-wrap:anywhere}
+.routeNode{width:124px;line-height:1.34}
+.routeNode strong{font-weight:550}
+.routeNode:not(:has(img)){background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 8px}
+.routeNode small{color:var(--muted)}
+.routeNode img{width:112px;aspect-ratio:0.46;object-fit:contain;border-radius:12px;box-shadow:0 2px 8px #0002}
+.routeEdge{width:96px;font-size:12px;color:var(--muted);line-height:1.4}
+.routeEdge b{font-size:22px;color:var(--accent);line-height:1}
+.routeEdge:hover,.routeNode:hover,.routeNode.gate{color:var(--accent)}
+.routeNode:hover img{outline:2px solid var(--accent)}
+.routeEvidence{color:var(--muted);font-size:12px;line-height:1.6;overflow-wrap:anywhere}
+.routeEvidence summary{cursor:pointer;color:var(--accent);font-weight:550}
+.routeEvidence p{padding:7px 0;border-top:1px solid var(--line)}
+.routeEvidence[open] summary{padding-bottom:8px}
+.overview .routeSlot>*{display:none}
+#pin:has(#paramRoutes:not([hidden])){flex-wrap:wrap;max-width:min(940px,calc(100% - 16px));justify-content:center}
+#paramRoutes{flex-basis:100%;min-width:0}
+#paramRoutes .routeControls{justify-content:center}
+#board .packNote{max-height:96px;overflow:auto}
+#board .pack:has(.routeSlot){container-type:inline-size}
+@container(max-width:540px){
+.routeSlot{padding:11px}
+.routeStrip{flex-direction:column}
+.routeNode{width:174px}
+.routeNode img{width:121px}
+.routeEdge{width:220px}
+.routeEdge b{transform:rotate(90deg)}
+.routeControls .routeSelect{max-width:calc(100% - 90px)}
+.routeControls .caseSelect{flex-basis:100%;max-width:100%}
+}
+body.previewBuild #name:after{content:" · Preview";color:var(--accent);font-size:12px}
+.previewStatus{padding:10px 15px;background:var(--tile);color:var(--muted);border:1px solid var(--line);border-radius:10px;font-size:13px;margin:0 0 14px;line-height:1.45}
+@media(max-width:620px){#pin .routeControls .routeSelect{max-width:calc(100% - 90px)}#pin .routeControls .caseSelect{max-width:100%;flex-basis:100%}#pin .routeControls{gap:4px}.routeCount{font-size:11px}}
+.lbl,.node .head .t,.dlg-shot,.node .head .i{overflow-wrap:anywhere}
+.node .head .i{max-width:42%;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.node .head .t{min-width:0}
+.node.outcome .head .i,#world.dense .node .head .i{display:none}
+.node.outcome .head{justify-content:space-between;gap:10px;padding:0;color:var(--ink);line-height:1.35;font-size:16px}
+.node.outcome{padding:14px;border:1px solid var(--line);border-radius:13px;background:var(--panel);box-shadow:0 2px 6px #0001}
+.node.outcome .open{color:var(--muted);font-size:12px;margin-top:8px;text-align:left;cursor:pointer;border-radius:4px}
+#world.dense .lbl .v{display:none}
+#world.dense .lbl{font-size:14px;line-height:1.5}
+#world.dense .node .head .t{font-size:15px;line-height:1.35}
+#world.dense .edge{pointer-events:stroke;cursor:pointer;stroke-width:2.1}
+#world.dense .edge.cut{pointer-events:none}
+#world.dense.pinned .node.on::before{display:none}
+#world.dense.pinned .node.hit .head .t{color:var(--accent)}
+#world.dense .lbl{font-family:inherit;color:var(--ink);text-align:center;cursor:pointer;overflow-wrap:anywhere}
+#world.dense .lbl:hover{border-color:var(--accent);z-index:3}
+#world.dense .caseTotal{display:block;color:var(--accent);font-size:13px;font-weight:600}
+.stepCondition{color:var(--cond);overflow-wrap:anywhere}
+.routeNode:has(img){align-self:flex-start}
+.routeNode.gate img{outline:2px solid var(--accent)}
+.routeEvidence .routeNote{padding-top:10px}
+.routeControls .routeSelect,.routeControls .caseSelect{cursor:pointer}
+.routeControls .routeSelect:only-child{width:100%}
+.routeEvidence summary:hover{text-decoration:underline}
+.routeNode:focus-visible,.routeEdge:focus-visible{outline:2px solid var(--accent)}
+.routeSlot .routeStrip{counter-reset:node}
+.routeSlot .routeNode{counter-increment:node}
+.routeSlot .routeNode strong::before{content:counter(node) ". ";color:var(--muted)}
 </style>
 </head>
 <body data-tab="pay">
@@ -4480,7 +4548,7 @@ body:not([data-tab=param]) #main{visibility:hidden;pointer-events:none}
   </div>
 </header>
 <main id="main" role="tabpanel" aria-labelledby="tab-param">
-  <span id="pin" hidden><span></span><select id="flowKey" aria-label="Luồng theo biến" hidden></select><button id="pinOpen">Chi tiết</button><button id="pinClear" aria-label="Bỏ lọc">✕</button></span>
+  <span id="pin" hidden><span></span><select id="flowKey" aria-label="Luồng theo biến" hidden></select><button id="pinOpen">Chi tiết</button><button id="pinClear" aria-label="Bỏ lọc">✕</button><div hidden id="paramRoutes"></div></span>
   <div id="flowEmpty" role="status" hidden></div>
   <div id="tooltip" role="tooltip" hidden></div>
   <div id="err" role="alert"></div>
@@ -4690,9 +4758,12 @@ function nodeEl(s, oks) {
   open.setAttribute('aria-label', 'Phóng to ' + (s.title || s.id));
   const img = oks[0];
   open.append(shotEl(s._v[0].image, img, NODE_W * (img ? Math.min(img.h / img.w, MAX_RATIO) : PH_RATIO), s.title || s.id));
-  open.addEventListener('click', () => zoomToNode(n));
+  open.addEventListener('click', () => {if(!n.classList.contains('outcome'))zoomToNode(n)});
   n.append(open);
-  if(s.kind==='result'&&!s.image)n.querySelector('.ph-t').textContent='Kết quả theo code';
+  if(s.kind==='result'&&!s.image&&!s._v.some(v=>v.image)){
+    n.classList.add('outcome');open.textContent='Kết quả theo code ↗';
+    open.setAttribute('aria-label','Chi tiết kết quả '+(s.title||s.id));open.addEventListener('click',()=>openScreen(s.id));
+  }
   return n;
 }
 function showVariant(n, i) {
@@ -4754,6 +4825,8 @@ async function render(d, refit) {
   $('#sourceMeta').hidden=!info.bundleId&&!stamp;
   $('#stats').textContent = `${d.screens.length} mục · ${trans.length} chuyển tiếp`;
 
+  world.classList.toggle('dense',denseGraph);
+  if(denseGraph){fullMap=null;applyFlow();if(pinned)pin(pinned);return}
   layer.replaceChildren(); paths.replaceChildren();
   const g = new dagre.graphlib.Graph({ multigraph: true });
   g.setGraph({ rankdir: dir, nodesep: 70, ranksep: 110, edgesep: 24, marginx: 60, marginy: 60 });
@@ -4816,7 +4889,7 @@ function glide() { // the next view change animates instead of jumping
   clearTimeout(animT);
   animT = setTimeout(() => { world.classList.remove('anim'); vp.classList.remove('anim'); }, 400);
 }
-const zoomToNode = n => { glide(); fitBox(n.offsetLeft, n.offsetTop, n.offsetWidth, n.offsetHeight, 48, 2.5); };
+const zoomToNode = n => { if(denseGraph)resetOverview();glide(); fitBox(n.offsetLeft, n.offsetTop, n.offsetWidth, n.offsetHeight, 48, 2.5); };
 function fitBox(x, y, w, h, pad = 0, maxK = 1) {
   const r = vp.getBoundingClientRect();
   if(r.width<=0||r.height<=0)return;
@@ -4827,8 +4900,12 @@ function fitBox(x, y, w, h, pad = 0, maxK = 1) {
   view = { k, x: (r.width - w * k) / 2 - x * k, y: top + (height - h * k) / 2 - y * k };
   apply();
 }
-const fit = () => fitBox(0, 0, size.w, size.h);
+const fit = () => {
+  if(denseGraph&&activeMap===fullMap){startView(model.start);return}
+  fitBox(0,0,size.w,size.h);
+};
 function zoomAt(f, cx, cy) {
+  if(denseGraph)resetOverview();
   const k = Math.min(3, Math.max(0.005, view.k * f));
   view.x = cx - (cx - view.x) * k / view.k; view.y = cy - (cy - view.y) * k / view.k; view.k = k;
   apply();
@@ -4878,18 +4955,32 @@ function focus(id) {
 function pin(id) {
   flowKey.hidden=true;
   $('#pinOpen').textContent='Chi tiết';
+  const previous=pinned;
   pinned = id;
+  if(denseGraph&&model&&fullMap){
+    resetOverview();
+    if(id){
+      const tr=(model.transitions||[]).filter(t=>t.from===id||t.to===id);
+      const ids=new Set([id,...tr.flatMap(t=>[t.from,t.to])]);
+      useMap(paramMap(model.screens.filter(s=>ids.has(s.id)),tr));
+    }else if(previous){useMap(fullMap);fit()}
+  }
   const chip = $('#pin');
   chip.hidden = !id;
   const linked = focus(id);
   if (!id) return;
   const tr = model.transitions || [], s = model.screens.find(x => x.id === id);
-  const ins = tr.filter(t => t.to === id).length, outs = tr.filter(t => t.from === id).length;
+  const ins = new Set(tr.filter(t=>t.to===id).map(t=>t.from)).size;
+  const outs = new Set(tr.filter(t=>t.from===id).map(t=>t.to)).size;
   chip.firstChild.innerHTML = '<b></b> · ' + ins + ' lối vào · ' + outs + ' lối ra' + (s._v.length > 1 ? ' · ' + s._v.length + ' biến thể' : '');
   chip.firstChild.firstChild.textContent = s.title || s.id;
-  frameNodes(linked);
+  if(denseGraph)startView(id);else frameNodes(linked);
 }
-function frameNodes(linked){
+function frameNodes(linked,forceFit=false){
+  if(denseGraph&&activeMap===fullMap&&!forceFit){
+    const start=selection?.transitions.find(t=>t.from===model.start)?.from||selection?.transitions[0]?.from||pinned||model.start;
+    startView(start);return;
+  }
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   layer.querySelectorAll(flowCondition.value?'.node.on,.lbl.on':'.node').forEach(n => {
     if (!flowCondition.value && !linked.has(n.dataset.id)) return;
@@ -4897,7 +4988,12 @@ function frameNodes(linked){
     x1 = Math.max(x1, n.offsetLeft + n.offsetWidth); y1 = Math.max(y1, n.offsetTop + n.offsetHeight);
   });
   if(!Number.isFinite(x0))return;
-  if(!selection)glide();
+  if(!forceFit&&denseGraph&&selection&&vp.clientWidth<650&&world.classList.contains('vertical')){
+    const k=Math.min(.94,Math.max(.70,(vp.clientWidth-42)/(x1-x0)));
+    view={k,x:(vp.clientWidth-(x1-x0)*k)/2-x0*k,y:$('#pin').offsetHeight+42-y0*k};
+    apply();return;
+  }
+  if(!selection&&!denseGraph)glide();
   fitBox(x0, y0, x1 - x0, y1 - y0, flowCondition.value?48:80); // 80px on screen keeps the tags above nodes visible
 }
 const q=$('#q'), mode=$('#mode'), results=$('#results'), tip=$('#tooltip');
@@ -4975,17 +5071,18 @@ function traceFlow(el){
   selection.hover=el;
   const ids=new Set(), links=new Set();
   if(el)for(const line of selection.lines){
-    if(!(el.dataset.edge?line.edges.has(el.dataset.edge):line.nodes.has(el.dataset.id)))continue;
+    if(!(el.steps?el.steps.some(t=>line.edges.has(t.id)):el.dataset.edge?line.edges.has(el.dataset.edge):line.nodes.has(el.dataset.id)))continue;
     for(const id of line.nodes)ids.add(id);
     for(const id of line.edges)links.add(id);
   }
   world.classList.toggle('tracing',!!links.size);
-  for(const item of selection.items)item.classList.toggle('trace',item.dataset.edge?links.has(item.dataset.edge):ids.has(item.dataset.id));
+  for(const item of selection.items)item.classList.toggle('trace',item.steps?item.steps.some(t=>links.has(t.id)):item.dataset.edge?links.has(item.dataset.edge):ids.has(item.dataset.id));
 }
 function applyFlow(){
   if(!model)return;
   tip.hidden=true;
   selection=flowCondition.value?collectFlow():null;
+  if(denseGraph)drawParam();
   world.classList.toggle('filtered',!!selection);
   world.classList.toggle('single',!!selection&&!!flowKey.value);
   world.classList.toggle('focus',!!selection);
@@ -5104,7 +5201,7 @@ q.onkeydown=e=>{
   else selectOption(selected+(e.key==='ArrowDown'?1:-1));
 };
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('.search'))closeResults()});
-$('#pinClear').onclick=()=>{clearFilter();glide();fit()};
+$('#pinClear').onclick=()=>{clearFilter();if(!denseGraph)glide();fit()};
 $('#pinOpen').onclick=()=>flowCondition.value?openConfig(flowKey.value,flowCondition.value):openScreen(pinned,variantIndex);
 addEventListener('keydown',e=>{
   if(panel.open||dlg.open||details.open)return;
@@ -5134,7 +5231,7 @@ function showTip(n,x,y){
 function hover(e){
   const n=e.target.closest('.node');
   const link=selection&&e.target.closest('.lbl.on,.edge.on');
-  if(link&&!drag&&e.pointerType!=='touch'&&!panel.open&&!dlg.open){
+  if(link&&!(link.steps?.length>1)&&!drag&&e.pointerType!=='touch'&&!panel.open&&!dlg.open){
     const t=selection.transitions.find(t=>t.id===link.dataset.edge);
     if(t){
       const title=id=>model.screens.find(s=>s.id===id)?.title||id;
@@ -5180,17 +5277,30 @@ function openScreen(id, vi = 0) {
   dlg.querySelector('h2').textContent = s.title || s.id;
   const routeNotes=(selection?.routes||model.routes||[]).filter(r=>s.routes?.includes(r.id)).map(r=>r.id+' · '+r.group+' / '+r.title+'\n'+r.note);
   dlg.querySelector('.note').textContent = [s.note,related?.length?'Remote Config liên quan\n'+related.join('\n'):'',...routeNotes].filter(Boolean).join('\n\n');
-  if(s.kind==='result'&&!s.image)shot.querySelector('.ph-t').textContent='Kết quả theo code';
+  if(s.kind==='result'&&!v.image)shot.replaceChildren(el('strong','',s.title||s.id));
   const list = (ul, items, other) => {
     ul.replaceChildren();
     if (!items.length) { ul.innerHTML = '<li class="empty">Không có</li>'; return; }
-    items.forEach(t => {
+    const relatedSteps=new Map();
+    for(const t of items){
+      const key=JSON.stringify([t[other],t.action,t.variant,t.allowedVariants]);
+      if(!relatedSteps.has(key))relatedSteps.set(key,[]);
+      relatedSteps.get(key).push(t);
+    }
+    relatedSteps.forEach(group=>{
+      const t=group[0];
       const o = model.screens.find(x => x.id === t[other]);
       const b = document.createElement('button');
       b.append(labelEl(t), Object.assign(document.createElement('span'), { className: 'to', textContent: (other === 'to' ? '→ ' : '← ') + (o.title || o.id) }));
       const vi = other === 'to' && t.variant !== undefined ? o._v.findIndex(x => x.id === String(t.variant)) : 0;
       b.addEventListener('click', () => openScreen(o.id, vi));
-      const li = document.createElement('li'); li.append(b); ul.append(li);
+      const li = document.createElement('li'); li.append(b);
+      if(group.length>1){
+        const d=el('details','routeEvidence');d.append(el('summary','',group.length+' trường hợp'));
+        group.forEach(edge=>d.append(el('p','', [edge.condition,edge.context,edge.id].filter(Boolean).join(' · '))));
+        li.append(d);
+      }
+      ul.append(li);
     });
   };
   const tr = selection?.transitions||model.transitions||[];
@@ -5206,11 +5316,27 @@ $('#tDir').addEventListener('click', () => {
   dirOverride = (dirOverride || model?.direction || 'LR') === 'LR' ? 'TB' : 'LR';
   run(true);
 });
-function fitCurrent(){if(selection?.nodes.size)frameNodes(selection.nodes);else fit()}
-$('#tFit').addEventListener('click', () => { glide(); fitCurrent(); });
+function fitCurrent(){
+  if(selection?.nodes.size)frameNodes(selection.nodes,true);
+  else if(denseGraph)fitBox(0,0,size.w,size.h);
+  else fit();
+}
+let beforeOverview=null;
+function resetOverview(){
+  beforeOverview=null;
+  $('#tFit').textContent='Vừa khung';
+}
+$('#tFit').addEventListener('click',()=>{
+  if(!denseGraph){glide();fitCurrent();return}
+  if(beforeOverview){
+    view=beforeOverview;resetOverview();apply();return;
+  }
+  beforeOverview={...view};fitCurrent();
+  $('#tFit').textContent='Trở lại';
+});
 $('#zIn').addEventListener('click', () => zoomCenter(1.2));
 $('#zOut').addEventListener('click', () => zoomCenter(1 / 1.2));
-addEventListener('resize', () => { if (matchMedia('(max-width:800px)').matches) return; fitCurrent(); });
+addEventListener('resize', () => { if (matchMedia('(max-width:800px)').matches||currentTab!=='param') return; if(denseGraph&&pinned)startView(pinned);else if(denseGraph&&selection)frameNodes(selection.nodes);else if(denseGraph)fit();else fitCurrent(); });
 
 if (matchMedia('(max-width:800px)').matches) dirOverride='TB';
 const panel = $('#cfgDialog');
@@ -5464,7 +5590,7 @@ function changeTab(tab,ref=null){
       if(flowCondition.value&&next&&[...flowKey.options].some(o=>o.value===next)){
         flowKey.value=next;flowKey.onchange();
       }
-    }else{changeMode(mode.value);if(before!==tab&&!pinned&&selection)fitCurrent()}
+    }else{changeMode(mode.value);if(before!==tab&&!pinned){if(denseGraph&&selection)frameNodes(selection.nodes);else if(selection)fitCurrent();else if(denseGraph&&!paramSeen){paramSeen=true;fit()}}}
   }else{
     flowCondition.hidden=false;
     if(tab==='flow')enterBoard(ref,before==='param');
@@ -5626,10 +5752,267 @@ function drawMap(item,slot,vertical){
     layer.style.transform='scale('+scale+')';
   };
 }
+// A visual route is an ordered list of screen + variant occurrences.
+// Retain every edge and guard. The focused case always references one original path.
+function routeSets(ref,lines){
+  const buckets=new Map();
+  lines.forEach((line,index)=>{
+    const ids=[line[0].from,...line.map(t=>t.to)];
+    const key=JSON.stringify(ids.map(id=>[id,ref.row.flow?.variants?.[id]??null]));
+    if(!buckets.has(key))buckets.set(key,{ids,indices:[]});
+    buckets.get(key).indices.push(index);
+  });
+  return [...buckets.values()];
+}
+function routeControls(ref,lines,changed){
+  const host=el('div','routeControls'),routes=routeSets(ref,lines),gate=ref.row.flow?.paywallScreen;
+  const title=id=>screensById.get(id)?.title||id;
+  const candidate=lines.findIndex(line=>gate&&line.some(t=>t.to===gate||t.from===gate));
+  const initial=branchChoices.get(ref.row)??Math.max(0,candidate);
+  const group=el('select','routeSelect'),cases=el('select','caseSelect');
+  group.setAttribute('aria-label','Đường đi theo màn');
+  cases.setAttribute('aria-label','Trường hợp trên cùng đường đi');
+  routes.forEach(({ids,indices},i)=>{
+    const label=title(ids[0])+' → '+title(ids.at(-1));
+    const mid=ids.slice(1,-1).map(title);
+    const op=new Option((i+1)+'. '+label+(mid.length?' · qua '+mid.join(' → '):''),String(i));
+    group.add(op);
+    if(indices.includes(initial)) group.value=String(i);
+  });
+  const prev=action('‹',()=>move(-1)),next=action('›',()=>move(1));
+  prev.title='Đường trước';next.title='Đường sau';
+  prev.setAttribute('aria-label',prev.title);next.setAttribute('aria-label',next.title);
+  const count=el('span','routeCount');count.setAttribute('aria-live','polite');
+  host.append(prev,group,next,count,cases);
+  function move(step){
+    group.selectedIndex=(group.selectedIndex+routes.length+step)%routes.length;
+    refresh();
+  }
+  function refresh(index){
+    const route=routes[group.selectedIndex];
+    const ids=route.indices;
+    cases.replaceChildren();
+    const diff=lines[ids[0]].map((_,j)=>new Set(ids.map(i=>lines[i][j].id)).size>1);
+    ids.forEach((id,i)=>{
+      const text=lines[id].filter((t,j)=>diff[j]).map(t=>[t.condition,t.action,t.context].filter(Boolean).join(' · ')).join(' → ');
+      const opt=new Option('TH '+(i+1)+' · '+(text||'Nhánh '+(id+1)).slice(0,180),String(id));
+      opt.title=text;cases.add(opt);
+    });
+    cases.hidden=ids.length===1;
+    if(ids.includes(index))cases.value=String(index);
+    prev.disabled=next.disabled=routes.length<2;
+    count.textContent=(group.selectedIndex+1)+' / '+routes.length+' đường'+(ids.length>1?' · '+ids.length+' trường hợp':'');
+    group.title=group.selectedOptions[0].text;
+    if(index==null)choose();
+  }
+  function choose(){
+    const i=Number(cases.value);
+    branchChoices.set(ref.row,i);setContext(ref,i);changed(i);
+  }
+  refresh(initial);
+  group.onchange=()=>refresh();cases.onchange=choose;
+  if(!branchChoices.has(ref.row))branchChoices.set(ref.row,initial);
+  return {host,initial};
+}
+function routePreview(item,slot){
+  const {lines,ref}=item,{row}=ref;
+  slot.classList.add('routeSlot');
+  const strip=el('div','routeStrip'),evidence=el('details','routeEvidence');
+  const controls=routeControls(ref,lines,paint);
+  slot.append(controls.host,strip,evidence);
+  function paint(index){
+    const line=lines[index];
+    strip.replaceChildren();evidence.replaceChildren();
+    const ids=[line[0].from,...line.map(t=>t.to)];
+    ids.forEach((id,i)=>{
+      const s=screensById.get(id),v=variantFor(s,row),paid=id===row.flow?.paywallScreen&&iapFor(row);
+      if(i){
+        const edge=line[i-1];
+        const button=action('',()=>{evidence.open=true;evidence.querySelectorAll('p')[i-1]?.scrollIntoView({block:'nearest'})},'routeEdge');
+        button.title=[edgeCopy(edge),edge.context].filter(Boolean).join(' · ');
+        button.dataset.edge=edge.id;
+        button.append(el('span','',edge.action||edge.label||edge.condition||'Tiếp tục'),el('b','','→'));
+        strip.append(button);
+      }
+      const btn=action('',()=>{setContext(ref,index);if(paid)showPaywall(ref);else screenInfo(ref,s,v,[{line,i,p:index}])},'routeNode'+(paid?' gate':''));
+      btn.dataset.screen=id;btn.title=[s.title,s.controller,v.title,s.id].filter(Boolean).join(' · ');
+      if(v.image)btn.append(picture(v.image,s.title));
+      btn.append(el('strong','',s.title||id));
+      if(!v.image&&s.kind!=='result')btn.append(el('small','',s.previewReason||'Chưa có ảnh'));
+      strip.append(btn);
+    });
+    evidence.append(el('summary','','Điều kiện và thao tác · '+line.length+' bước'));
+    line.forEach((e,i)=>evidence.append(el('p','', (i+1)+'. '+[edgeCopy(e),e.context].filter(Boolean).join(' · '))));
+    const note=row.flow?.note||specs[ref.key].note;
+    if(note)evidence.append(el('div','routeNote',note));
+    strip.scrollLeft=0;
+    item.width=ids.length*220;item.height=340;
+    if(item.pack.isConnected)requestAnimationFrame(()=>{if(item.pack.isConnected&&currentTab==='flow')placeBoard(boardZoom,boardPort.scrollLeft,boardPort.scrollTop)});
+  }
+  paint(controls.initial);
+  item.selectBranch=i=>{if(i!=null)paint(i)};
+  evidence.ontoggle=()=>{if(item.pack.isConnected)placeBoard(boardZoom,boardPort.scrollLeft,boardPort.scrollTop)};
+}
+// Keep the actual directed graph. A link holds only cases for that ordered pair.
+const denseGraph=reportEdges.length>350||REPORT.screens.length>140;
+let fullMap=null,activeMap=null,paramSeen=false;
+function screenName(id){return screensById.get(id)?.title||id}
+function showTransitions(steps){
+  const {from,to}=steps[0],title=screenName(from)+' → '+screenName(to);
+  const body=el('div','readout');
+  body.append(el('h2','',title),el('p','mini',steps.length+' trường hợp'));
+  steps.forEach((step,i)=>{
+    body.append(el('h3','',(i+1)+'. '+(step.action||step.label||'Tiếp tục')));
+    if(step.condition)body.append(el('p','stepCondition',step.condition));
+    if(step.context&&step.context!==step.action)body.append(el('p','secondary',step.context));
+    if(step.variant!=null)body.append(el('p','mini','Biến thể · '+step.variant));
+  });
+  detailBody.replaceChildren(body);details.setAttribute('aria-label',title);details.showModal();detailBody.scrollTop=0;
+}
+function paramMap(screens,steps){
+  const dir=dirOverride||(model.direction==='TB'?'TB':'LR'),g=new dagre.graphlib.Graph();
+  const points=new Map(),links=[],groups=new Map();
+  const wrap=el('div','mapContents'),arrows=document.createElementNS('http://www.w3.org/2000/svg','g');
+  layer.replaceChildren(wrap);paths.replaceChildren(arrows);
+  g.setGraph({rankdir:dir,nodesep:58,ranksep:100,edgesep:24,marginx:56,marginy:56,...(screens.length>50?{align:'DR'}:{})});
+  const index=new Map(model.screens.map((s,i)=>[s.id,i]));
+  for(const s of screens){
+    const n=nodeEl(s,model._ok[index.get(s.id)]);wrap.append(n);points.set(s.id,n);
+  }
+  for(const t of steps){
+    const key=JSON.stringify([t.from,t.to]);
+    if(!groups.has(key))groups.set(key,[]);
+    groups.get(key).push(t);
+  }
+  for(const cases of groups.values()){
+    const t=cases[0],n=el('button','lbl'),p=document.createElementNS('http://www.w3.org/2000/svg','path');
+    n.type='button';
+    const link={n,p,cases};
+    n.onclick=p.onclick=()=>showTransitions(link.active);
+    for(const item of [n,p])Object.assign(item.dataset,{from:t.from,to:t.to});
+    arrows.append(p);wrap.append(n);
+    links.push(link);paintLink(link,cases);
+  }
+  for(const [id,n] of points)g.setNode(id,{width:n.offsetWidth,height:n.offsetHeight,n});
+  const outgoing=new Map();
+  for(const t of steps)outgoing.set(t.from,(outgoing.get(t.from)||0)+1);
+  for(const {n,p,cases} of links){
+    const t=cases[0];
+    const primary=screensById.get(t.to)?.image&&(t.from===model.start||(screensById.get(t.from)?.image&&groups.size>50&&outgoing.get(t.from)<4));
+    g.setEdge(t.from,t.to,{weight:primary?64:1,width:n.offsetWidth+14,height:n.offsetHeight+12,n,p,labelpos:'c'});
+  }
+  dagre.layout(g);
+  function place(o){
+    o.n.style.left=(o.x-(o.width-(o.p?14:0))/2)+'px';o.n.style.top=(o.y-(o.height-(o.p?12:0))/2)+'px';
+  }
+  for(const id of g.nodes())place(g.node(id));
+  for(const id of g.edges()){
+    const o=g.edge(id);
+    place(o);o.p.setAttribute('d',pathD(o.points));
+  }
+  return {points,links,wrap,arrows,w:g.graph().width||1,h:g.graph().height||1};
+}
+function paintLink(link,list){
+  const {n,p}=link,t=list[0],conditional=list.some(isCond);
+  link.active=list;
+  const actions=[...new Set(list.map(v=>v.action||v.label).filter(Boolean))];
+  const conditions=[...new Set(list.map(v=>v.condition).filter(Boolean))];
+  const action=actions.length<2?actions[0]:actions[0]+' / '+actions[1]+(actions.length>2?' …':'');
+  n.replaceChildren();
+  if(conditions.length===1&&list.every(isCond)){
+    n.append(el('span','if',conditions[0]));
+    if(list.length===1&&t.context){
+      const value=t.context.split(' · ').find(v=>v.includes('=')&&!conditions[0].includes(v));
+      if(value&&value.length<62)n.append(el('span','stepCondition',value));
+    }
+  }
+  else if(conditions.length>1&&conditions[0].length<=64)n.append(el('span','if',conditions[0]+' …'));
+  if(action)n.append(el('span','do',action));
+  if(!n.childNodes.length)n.append(el('span','do','Tiếp tục'));
+  if(list.length>1)n.append(el('span','caseTotal',list.length+' trường hợp ↗'));
+  for(const item of [n,p]){
+    item.dataset.edge=t.id;item.steps=list;item.classList.toggle('cond',conditional);
+    item.classList.toggle('act',!conditional);
+  }
+  n.title=screenName(t.from)+' → '+screenName(t.to)+'\n'+(list.length===1?(t.context||edgeCopy(t)):'Bấm để xem '+list.length+' trường hợp');
+  p.classList.add('edge');p.setAttribute('marker-end',conditional?'url(#aCond)':'url(#aAct)');
+}
+function useMap(map){
+  if(activeMap!==map||!map.wrap.isConnected){
+    layer.replaceChildren(map.wrap);paths.replaceChildren(map.arrows);
+  }
+  activeMap=map;
+  size={w:map.w,h:map.h};svg.setAttribute('width',size.w);svg.setAttribute('height',size.h);
+}
+function drawParam(){
+  resetOverview();clearTimeout(animT);world.classList.remove('anim');vp.classList.remove('anim');
+  const items=$('#paramRoutes');items.replaceChildren();items.hidden=true;
+  const ref=flowKey.value&&flowCondition.value?currentRows().find(x=>x.key===flowKey.value):null;
+  const lines=ref?pathsFor(ref.row):[];
+  if(lines.length>1&&(lines.length>6||routeSets(ref,lines).length<lines.length||branchChoices.has(ref.row))){
+    const choices=routeControls(ref,lines,()=>{
+      const target=items.querySelector(':focus')?.className;
+      applyFlow();
+      if(target)items.querySelector('.'+target.split(' ')[0])?.focus({preventScroll:true});
+    });
+    items.hidden=false;items.append(choices.host);
+    const line=lines[choices.initial];
+    selection.nodes=new Set([line[0].from,...line.map(t=>t.to)]);
+    selection.edges=new Set(line.map(t=>t.id));selection.transitions=line;
+    selection.lines=[{edges:selection.edges,nodes:selection.nodes}];
+  }
+  if(!fullMap)fullMap=paramMap(model.screens,model.transitions||[]);
+  const local=ref&&selection?.nodes.size&&selection.nodes.size<=45;
+  if(local){
+    useMap(paramMap(model.screens.filter(s=>selection.nodes.has(s.id)),selection.transitions));
+  }else{
+    useMap(fullMap);
+    for(const link of fullMap.links){
+      const valid=selection?link.cases.filter(t=>selection.edges.has(t.id)):[];
+      const use=valid.length?valid:link.cases;
+      if(link.active!==use)paintLink(link,use);
+    }
+  }
+  const n=selection?selection.transitions.length:(model.transitions||[]).length;
+  $('#stats').textContent=(selection?selection.nodes.size:model.screens.length)+' mục · '+n+' chuyển tiếp';
+}
+function startView(id){
+  const map=activeMap;
+  const first=map.points.get(id)||map.points.values().next().value;
+  if(!first||!vp.clientWidth||!vp.clientHeight)return;
+  const vertical=world.classList.contains('vertical');
+  const top=$('#pin').hidden?0:$('#pin').offsetHeight+24,w=vp.clientWidth,h=vp.clientHeight-top;
+  const box=n=>({x:n.offsetLeft+n.offsetWidth/2,y:n.offsetTop+n.offsetHeight/2,w:n.offsetWidth,h:n.offsetHeight});
+  const origin=box(first),sid=first.dataset.id;
+  const neighbors=map.links.flatMap(({p,n})=>{
+    if(selection&&!p.classList.contains('on'))return [];
+    const {from,to}=p.dataset;
+    if(from===to||from!==sid&&to!==sid)return [];
+    const target=map.points.get(from===sid?to:from);
+    const b=box(target);
+    const score=(Math.abs(origin.x-b.x)/w+Math.abs(origin.y-b.y)/h)*(target.querySelector('img')?1:1.6)*(from===sid?1:1.5);
+    return [{b,score}];
+  }).sort((a,b)=>a.score-b.score);
+  const next=neighbors[0]?.b||origin;
+  const spanX=Math.abs(origin.x-next.x)+(origin.w+next.w)/2;
+  const spanY=Math.abs(origin.y-next.y)+(origin.h+next.h)/2;
+  const k=Math.max(vertical ? .44 : .5,Math.min(.89,(w-54)/spanX,(h-74)/spanY,vertical?h/1160:w/1910));
+  const center=(a,b,extent,limit)=>Math.max(a-limit/2+extent/2+25/k,Math.min(a+limit/2-extent/2-25/k,(a+b)/2));
+  const x=vertical?center(origin.x,next.x,origin.w,w/k):origin.x+Math.max(0,w/(2*k)-origin.w/2-60/k);
+  const y=vertical?origin.y+Math.max(0,h/(2*k)-origin.h/2-30/k):center(origin.y,next.y,origin.h,h/k);
+  view={k,x:w/2-x*k,y:top+h/2-y*k};
+  if(pinned){
+    const zoom=Math.min(.8,vertical ? .54 : w/1340);
+    view={k:zoom,x:w/2-origin.x*zoom,y:top+h/2-origin.y*zoom};
+  }
+  apply();
+}
+
 function buildPack(key,rows,vertical){
-  const ref=rows.find(x=>x.row.group===localChoices.get(key))||rows[0],{row}=ref,lines=pathsFor(row);
+  const ref=rows.find(x=>x.row.group===localChoices.get(key))||(denseGraph&&rows.find(mapped))||rows[0],{row}=ref,lines=pathsFor(row);
   const pack=el('article','pack'),head=el('div','packHead'),top=el('div','packRow'),meta=el('div','packMeta'),links=el('div','packLinks');
   const item={key,pack,ref,rows,lines};
+  const grouped=lines.length&&(lines.length>6||lines.some(l=>l.length>7)||routeSets(ref,lines).length<lines.length);
   pack.dataset.key=key;pack.dataset.group=row.group;pack.setAttribute('aria-label',prettyKey(key));
   const name=el('div','packName'),caption=el('div');
   caption.append(el('h3','',prettyKey(key)),el('code','packKey',key));
@@ -5655,7 +6038,7 @@ function buildPack(key,rows,vertical){
   const iap=iapFor(row);
   meta.append(el('span','badge'+(lines.length?'':' warn'),[row.id,row.status||iap?.iap_id,iap?.content_id].filter(Boolean).join(' · ')||'Cấu hình'));
   let select;
-  if(lines.length>1){
+  if(lines.length>1&&!grouped){
     select=el('select','branchSelect');select.setAttribute('aria-label','Nhánh của '+prettyKey(key));
     select.add(new Option('Cả '+lines.length+' nhánh',''));
     lines.forEach((line,i)=>select.add(new Option((i+1)+' · '+pathCopy(line),String(i))));
@@ -5683,9 +6066,9 @@ function buildPack(key,rows,vertical){
   meta.append(links);head.append(top,meta);
   const slot=el('div','diagram');pack.append(head,slot);board.append(pack);
   if(lines.length){
-    drawMap(item,slot,vertical);
+    if(grouped)routePreview(item,slot);else drawMap(item,slot,vertical);
     const note=row.flow?.note||specs[key].note;
-    if(note)pack.append(el('p','packNote',note));
+    if(note&&!grouped)pack.append(el('p','packNote',note));
   }else slot.append(message('Chưa có đường đi riêng',row.flow?.reason||'Chưa xác minh được chuỗi bước cho giá trị này.'));
   pack.ondblclick=e=>{if(!e.target.closest('button,select'))focusPack(item,true)};
   pack.addEventListener('click',e=>{if(overviewMode||boardZoom<0.55){e.stopPropagation();focusPack(item)}},true);
@@ -5762,7 +6145,8 @@ function renderPositions(target='',keep=false){
   if(overviewMode)overview(false);
   const oldView=[boardZoom,boardPort.scrollLeft,boardPort.scrollTop];
   const visible=selectedRows(positionRows);
-  const groups=positionOrder.map(key=>({key,rows:visible.filter(x=>x.key===key)})).filter(g=>g.rows.length);
+  let groups=positionOrder.map(key=>({key,rows:visible.filter(x=>x.key===key)})).filter(g=>g.rows.length);
+  if(denseGraph)groups.sort((a,b)=>Number(b.rows.some(mapped))-Number(a.rows.some(mapped)));
   $('#posCount').textContent=groups.length+' vị trí';
   const emptyList=!groups.length;
   for(const ctrl of positions.querySelectorAll('.zoomBtns button,#posSearch'))ctrl.disabled=emptyList;
@@ -5791,7 +6175,7 @@ function renderPositions(target='',keep=false){
 function enterBoard(ref,fromParam){
   const target=ref?.key||(fromParam&&flowCondition.value&&isPosition(flowKey.value)?flowKey.value:'');
   if(ref)localChoices.set(ref.key,ref.row.group);
-  if(sceneGroup!==flowCondition.value||boardWidth!==boardPort.clientWidth||ref){
+  if(sceneGroup!==flowCondition.value||boardWidth!==boardPort.clientWidth||ref||(fromParam&&denseGraph)){
     renderPositions(target);
   }else if(target)focusPack(frameList.find(f=>f.key===target));
 }
@@ -5828,7 +6212,7 @@ function pinchState(){
 }
 boardPort.onpointerdown=e=>{
   suppressClick=false;
-  if(e.button!==0||e.target.closest('select,option,.packHead button'))return;
+  if(e.button!==0||e.target.closest('select,option,.packHead button,.routeSlot button,.routeSlot summary'))return;
   touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
 };
 boardPort.onpointermove=e=>{
@@ -5939,7 +6323,7 @@ function payRoute(ref){
       optional=at;condition=when;sample=long;
     }
   }
-  return {gate,sample,optional,condition,count:paths.length};
+  return {gate,sample,optional,condition,count:new Set(paths.map(p=>JSON.stringify(p.ids))).size};
 }
 function placementInfo(ref,route){
   const {key,row}=ref,group=el('span','payContext');
@@ -6144,6 +6528,12 @@ details.querySelector('.x').onclick=()=>details.close();
 details.onclick=e=>{if(e.target===details)details.close()};
 
 
+if(REPORT.previewNotice){
+  document.body.classList.add('previewBuild');
+  $('#name').title=REPORT.previewNotice;
+  $('#name').setAttribute('aria-description',REPORT.previewNotice);
+  payGrid.before(el('div','previewStatus',REPORT.previewNotice));
+}
 indexKeys(REPORT);
 updateConditionMenu();
 run(true);

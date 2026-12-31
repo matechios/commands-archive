@@ -203,6 +203,13 @@ def mime(data):
     raise ValueError('Cần ảnh PNG, JPEG, WebP hoặc GIF hợp lệ.')
 
 
+def check_image_name(name, data):
+    # One rule for build, extract and pack: plain relative path, extension matches the bytes.
+    check(all(re.fullmatch(r'[\w -][\w. -]*', part) for part in name.split('/'))
+          and Path(name).suffix.lower()[1:].replace('jpg', 'jpeg') == mime(data),
+          'Tên ảnh chỉ gồm chữ, số, khoảng trắng, dấu . - _ và đuôi đúng loại ảnh: ' + name)
+
+
 def embed(graph, params, root):
     assets = {}
     items = list(graph['screens']) + list(graph.get('paywallPreviews', []))
@@ -222,11 +229,10 @@ def embed(graph, params, root):
             continue
         if name in assets:
             continue
-        check(not re.match(r'^[A-Za-z][\w+.-]*:', name) and not Path(name).is_absolute()
-              and '\\' not in name, 'Dùng ảnh cục bộ với đường dẫn tương đối và dấu /.')
         path = (root / name).resolve()
         check(path.is_relative_to(root) and path.is_file(), 'Ảnh thiếu hoặc ngoài thư mục nguồn ' + name)
         data = path.read_bytes()
+        check_image_name(name, data)
         assets[name] = 'data:image/' + mime(data) + ';base64,' + base64.b64encode(data).decode('ascii')
     return assets
 
@@ -236,10 +242,48 @@ def read_project(repo, name):
         result = subprocess.run(['git', '-C', str(repo), *args], capture_output=True,
                                 text=True, check=True)
         return result.stdout.strip()
-    commit, short, updated = git('log', '-1', '--format=%H %h %cI', '--abbrev=8').split()
+    short, updated = git('log', '-1', '--format=%h %cI', '--abbrev=8').split()
     branch = git('branch', '--show-current') or 'Detached HEAD'
-    check(git('rev-parse', 'HEAD') == commit, 'HEAD đã đổi trong lúc đọc mã nguồn.')
     return dict(name=name, branch=branch, commit=short, updatedAt=updated)
+
+
+def image_status(graph):
+    missing=[]
+    previews=[]
+    full=0
+    for s in graph['screens']:
+        if s.get('kind')=='result': continue
+        for i,v in enumerate(s.get('variants') or [{}],1):
+            key=s['id']+('/'+str(v.get('id',i)) if v else '')
+            if not (v.get('image') or s.get('image')):
+                missing.append(key)
+            elif v.get('imageSource',s.get('imageSource')) in ('simulator-preview','mock','preview'):
+                previews.append(key)
+            else: full+=1
+    count=full+len(previews)+len(missing)
+    return dict(total=count,withImages=count-len(missing),preview=len(previews),missing=missing)
+
+def prepare_display(graph,params):
+    status=image_status(graph)
+    missing=status['missing']
+    removed=0
+    for spec in params.values():
+        for r in spec['rows']:
+            flow=r.get('flow',{})
+            lines=flow.get('paths',[])
+            if not lines: continue
+            unique=list(dict.fromkeys(tuple(line) for line in lines))
+            removed+=len(lines)-len(unique)
+            flow['paths']=[list(line) for line in unique]
+    if removed: print('Gộp đường trùng hoàn toàn trong từng giá trị',removed,flush=True)
+    if missing and not status['withImages']:
+        check(str(graph.get('draftReason') or '').strip(),
+              'Không có ảnh màn hình. Báo lỗi ngay, thử build cách ly hoặc preview. Chỉ xuất nháp nếu ghi draftReason.')
+    if missing or status['preview'] or graph.get('draftReason'):
+        print('CẢNH BÁO ·',status['withImages'],'/',status['total'],'trạng thái có ảnh · preview',status['preview'],'· thiếu',len(missing),flush=True)
+        if not graph.get('previewNotice'):
+            graph['previewNotice']='Bản nháp · %s/%s trạng thái có ảnh · %s preview mô phỏng. %s'%(status['withImages'],status['total'],status['preview'],graph.get('draftReason',''))
+    return status
 
 
 def build(flow, output, snapshot=None, repo=None, app_name=None, bundle_id=None):
@@ -265,6 +309,7 @@ def build(flow, output, snapshot=None, repo=None, app_name=None, bundle_id=None)
         print('Thiếu thông tin Git. Dùng --repo và --app-name hoặc bổ sung project vào graph.')
     params = attach_config(graph, snapshot)
     edges = validate(graph, params)
+    coverage=prepare_display(graph,params)
     assets = embed(graph, params, flow.resolve().parent)
     html = TEMPLATE.read_text(encoding='utf-8')
     bundle = json.dumps(dict(report=graph, images=assets), ensure_ascii=False,
@@ -276,8 +321,7 @@ def build(flow, output, snapshot=None, repo=None, app_name=None, bundle_id=None)
     check(output.suffix.lower() == '.html', 'Tên đầu ra cần đuôi .html')
     with output.open('x', encoding='utf-8') as out:
         out.write(html)
-    missing = [s['id'] for s in graph['screens'] if s.get('kind') != 'result' and not s.get('image')
-               and not any(v.get('image') for v in s.get('variants', []))]
+    missing = coverage['missing']
     print(output, '·', len(graph['screens']), 'mục ·', len(edges), 'cạnh ·', len(params), 'biến ·',
           sum(not row.get('missing') for p in params.values() for row in p['rows']), 'giá trị')
     if missing:

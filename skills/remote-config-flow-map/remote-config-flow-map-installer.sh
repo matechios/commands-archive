@@ -75,6 +75,22 @@ if [[ -z "$version" ]]; then
   exit 1
 fi
 
+# True when version $1 is older than $2.
+version_lt() { [[ "$1" != "$2" && "$(printf '%s\n%s\n' "$1" "$2" | sort -V | head -1)" == "$1" ]]; }
+
+# Succeeds (and explains) when $1 holds a newer copy that must not be replaced.
+keeps_newer() {
+  local previous=""
+  if [[ -f "$1/SKILL.md" ]]; then
+    previous="$(skill_version "$1/SKILL.md")"
+  fi
+  if [[ -n "$previous" ]] && version_lt "$version" "$previous" && [[ -z "${RCFM_ALLOW_DOWNGRADE:-}" ]]; then
+    error "$2: installed v${previous} is newer than v${version}; kept it. Set RCFM_ALLOW_DOWNGRADE=1 to replace it."
+    return 0
+  fi
+  return 1
+}
+
 install_skill() {
   local target="$1"
   local product="$2"
@@ -95,19 +111,31 @@ install_skill() {
 }
 
 installed=0
+refused=0
 if [[ -d "$HOME/.codex" ]]; then
-  install_skill "$HOME/.codex/skills/$SKILL" "Codex"
-  installed=$((installed + 1))
+  if keeps_newer "$HOME/.codex/skills/$SKILL" "Codex"; then
+    refused=$((refused + 1))
+  else
+    install_skill "$HOME/.codex/skills/$SKILL" "Codex"
+    installed=$((installed + 1))
+  fi
 else
   info "Codex not found (~/.codex is missing); skipped."
 fi
 if [[ -d "$HOME/.claude" ]]; then
-  install_skill "$HOME/.claude/skills/$SKILL" "Claude Code"
-  installed=$((installed + 1))
+  if keeps_newer "$HOME/.claude/skills/$SKILL" "Claude Code"; then
+    refused=$((refused + 1))
+  else
+    install_skill "$HOME/.claude/skills/$SKILL" "Claude Code"
+    installed=$((installed + 1))
+  fi
 else
   info "Claude Code not found (~/.claude is missing); skipped."
 fi
 
+if (( refused > 0 )); then
+  exit 1
+fi
 if (( installed == 0 )); then
   error "Neither Codex (~/.codex) nor Claude Code (~/.claude) was found; nothing was installed."
   exit 1

@@ -4,11 +4,10 @@ import base64
 import hashlib
 import json
 import plistlib
-import re
 import tempfile
 from pathlib import Path
 from branches import loads
-from build_html import check, mime, validate, embed
+from build_html import check, check_image_name, mime, validate, embed, image_status
 
 def prepare(html, output, plist, icon, version):
     check(not output.exists(), 'Chọn thư mục tạm mới để giữ bản cũ.')
@@ -19,6 +18,10 @@ def prepare(html, output, plist, icon, version):
     check(text.count(marker)==1,'Cần bản HTML có dữ liệu nhúng.')
     bundle=loads(text.split(marker,1)[1].split('</script>',1)[0])
     graph=bundle['report']
+    status=image_status(graph)
+    if status['missing'] or status['preview']:
+        check(str(graph.get('previewNotice') or '').strip(),'Thiếu nhãn preview hoặc bản nháp. Dựng lại HTML.')
+    check(not status['total'] or status['withImages'] or str(graph.get('draftReason') or '').strip(),'Thiếu toàn bộ ảnh, chưa ghi lý do bản nháp.')
     project=graph['project']
     for key in ['name','bundleId','branch','commit','updatedAt']:
         check(project.get(key),'Thiếu project.'+key)
@@ -28,9 +31,6 @@ def prepare(html, output, plist, icon, version):
     number=rc.get('templateVersion')
     if isinstance(number,dict):
         number=number.get('versionNumber')
-    if not number:
-        match=re.search(r'\bv(\d+)\b',graph.get('app',''))
-        number=match[1] if match else None
     check(str(number or version).isdigit() and (not number or not version or str(number)==version),
           'Cần đúng phiên bản Remote Config.')
     icon_data=icon.read_bytes()
@@ -52,14 +52,15 @@ def prepare(html, output, plist, icon, version):
         save('assets/workflow.json',(json.dumps(graph,ensure_ascii=False,indent=2,allow_nan=False)+'\n').encode())
         save('assets/app-icon.png',icon_data)
         for name,url in bundle['images'].items():
-            check(name!='app-icon.png' and all(re.fullmatch(r'[\w -][\w. -]*',part) for part in name.split('/')),
-                  'Tên ảnh không hợp lệ '+name)
+            check(name!='app-icon.png','Tên ảnh trùng icon app.')
             data=base64.b64decode(url.split(',',1)[1],validate=True)
-            check(Path(name).suffix.lower()[1:].replace('jpg','jpeg')==mime(data),'Sai loại ảnh '+name)
+            check_image_name(name,data)
             save('assets/'+name,data)
         check(embed(graph,rc['parameters'],assets.resolve())==bundle['images'],'Ảnh khác bản HTML.')
         meta=dict(schema=1,html=html.name,bundleId=project['bundleId'],firebase=target['PROJECT_ID'],
                   version=str(number or version),sha256=hashes)
+        meta['images']=status
+        meta['status']='draft' if status['missing'] or graph.get('draftReason') else ('preview' if status['preview'] else 'local')
         (assets/'review.json').write_text(json.dumps(meta,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
         root.rename(output)
     print(output/html.name,project['bundleId'],'RC v'+meta['version'],len(bundle['images']),'ảnh · chỉ lưu local')

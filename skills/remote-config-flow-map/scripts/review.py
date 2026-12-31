@@ -1,5 +1,6 @@
 """Prepare and verify a private per-build checklist. Does not contact any service."""
 import argparse
+import re
 import hashlib
 import json
 import sys
@@ -81,7 +82,26 @@ def validate(expected, report):
             flag('chưa phân loại')
     return issues
 
+def watch_build():
+    """Consume xcodebuild output from stdin. Report the first actionable error immediately."""
+    failed=False
+    success=False
+    marker=re.compile(r'(?:^|\s)(?:fatal )?error: |^ld: (?!warning:)|^Undefined symbols for architecture|^\*\* BUILD FAILED \*\*|xcodebuild: error:')
+    for line in sys.stdin:
+        text=line.strip()
+        if not failed and marker.search(text) and not text.startswith(('//','|')) and not re.match(r'^\d+\s*\|',text):
+            failed=True
+            print('BUILD_ERROR · Báo ngay cho người dùng, kiểm tra log riêng và thử preview cách ly.',flush=True)
+        success=success or '** BUILD SUCCEEDED **' in line
+    if failed or not success:
+        print('BUILD_INCOMPLETE · chưa xác nhận build thành công.',flush=True)
+        return 1
+    print('BUILD_OK · kiểm tra ảnh đầu tiên trước khi chụp hàng loạt.',flush=True)
+    return 0
+
 def main():
+    if sys.argv[1:]==['--watch-build']:
+        return watch_build()
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('snapshot',type=Path)
     p.add_argument('--scope',nargs=6,required=True,metavar=('APP_ID','OS','ENV','PROJECT','BUILD','COMMIT'))

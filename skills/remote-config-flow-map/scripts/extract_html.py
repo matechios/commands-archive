@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 from branches import loads
-from build_html import check, mime
+from build_html import check, check_image_name, mime
 
 def extract(html, output):
     text = html.read_text(encoding='utf-8')
@@ -20,8 +20,6 @@ def extract(html, output):
         images = decoder.raw_decode(text.split('const EMBEDDED_ASSETS=', 1)[1].lstrip())[0]
     check(isinstance(graph.get('screens'), list), 'Không nhận diện được sơ đồ.')
     output.mkdir()
-    files = output / 'screens'
-    files.mkdir()
     refs = list(graph['screens']) + list(graph.get('paywallPreviews', []))
     for s in graph['screens']:
         refs.extend(s.get('variants', []))
@@ -36,7 +34,17 @@ def extract(html, output):
             url = images.get(ref, ref)
             check(url.startswith('data:image/') and ';base64,' in url, 'Thiếu ảnh nhúng.')
             data = base64.b64decode(url.split(',', 1)[1], validate=True)
-            name = 'screens/img-' + str(len(saved)+1) + '.' + mime(data)
+            try:
+                check_image_name(ref, data)
+                name = ref  # keep readable names so rounds can be compared
+            except ValueError:
+                name = None
+            used = {n.lower() for n in saved.values()}  # macOS disks ignore case
+            n = len(saved)
+            while name is None or name.lower() in used:
+                n += 1
+                name = 'screens/img-' + str(n) + '.' + mime(data)
+            (output / name).parent.mkdir(parents=True, exist_ok=True)
             (output / name).write_bytes(data)
             saved[ref] = name
         item['image'] = saved[ref]

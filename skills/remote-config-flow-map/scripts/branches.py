@@ -5,7 +5,7 @@ import math
 import sys
 from pathlib import Path
 
-VERSION = '4.1.1'
+VERSION = '4.2.2'
 
 
 def unique(items):
@@ -100,7 +100,10 @@ def inventory(template, prefixes=()):
     pairs = 0
     for group, source in sources:
         if group is not None and 'parameters' not in mapping(source, 'Nhóm tham số'):
-            raise ValueError('Nhóm thiếu parameters.')
+            if set(source)-{'description'}:
+                raise ValueError('Nhóm thiếu parameters hoặc có trường không hỗ trợ.')
+            warnings.append('Nhóm rỗng '+group+' · không có tham số.')
+            continue
         for key, spec in mapping(source.get('parameters', {}), 'parameters').items():
             if not key.strip() or key in seen:
                 raise ValueError('Tên biến trống hoặc trùng giữa các nhóm.')
